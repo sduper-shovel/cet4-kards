@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0E0E10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="四级速通卡">
+<meta name="description" content="四级 2015 词 · 卡片速刷自测">
+<title>四级速通卡</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<style>
+:root{
+  --bg:#0E0E10; --card:#18181B; --card2:#1F1F23; --card3:#26262B;
+  --text:#F2EFE9; --muted:#A19C93; --dim:#8E897F; --line:#2C2C30;
+  --gold:#C9A86A; --gold-ink:#17140E; --accent:#E8E2D6;
+  --ok:#6FBF8B; --bad:#C97A6A;
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,34px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  height:100dvh; overflow:hidden; overscroll-behavior:none;
+  display:flex; flex-direction:column;
+  -webkit-user-select:none; user-select:none;
+  font-size:15px; line-height:1.5;
+}
+.serif{font-family:"Songti SC","Noto Serif SC","Source Han Serif SC",serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+
+/* ---------- 视图 ---------- */
+.view{position:absolute;inset:0;display:none;flex-direction:column}
+.view.on{display:flex}
+.view:not(.on){display:none !important}
+
+/* ---------- 首页 ---------- */
+#home.on{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#home:not(.on){display:none !important}
+.home-wrap{padding:calc(var(--safe-t) + 54px) 20px calc(var(--safe-b) + 64px);max-width:560px;margin:0 auto}
+.brand{font-size:13px;letter-spacing:.28em;color:var(--gold);text-transform:uppercase;margin-bottom:10px}
+h1.home-t{font-size:34px;font-weight:500;letter-spacing:.04em;margin:0 0 6px}
+.home-sub{color:var(--muted);font-size:13px;margin-bottom:26px}
+
+.stat-row{display:flex;gap:10px;margin-bottom:28px}
+.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 12px;text-align:center}
+.stat b{display:block;font-size:24px;font-weight:500;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--dim);letter-spacing:.08em}
+.stat.gold b{color:var(--gold)}
+
+.sec-label{font-size:11px;letter-spacing:.18em;color:var(--dim);margin:0 0 10px 2px}
+.modes{display:flex;flex-direction:column;gap:9px;margin-bottom:26px}
+.mode{
+  display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:15px 16px;transition:background .15s,border-color .15s,transform .1s;
+}
+.mode:active{transform:scale(.985);background:var(--card2)}
+.mode .ic{width:34px;height:34px;flex:0 0 34px;border-radius:9px;background:var(--card3);
+  display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--gold);font-variant-numeric:tabular-nums}
+.mode .tx{flex:1;min-width:0}
+.mode .tx b{display:block;font-size:15px;font-weight:500;letter-spacing:.02em}
+.mode .tx span{display:block;font-size:11px;color:var(--dim);margin-top:2px}
+.mode .go{color:var(--dim);font-size:18px}
+.mode.primary{background:linear-gradient(180deg,#221F18,#1A1813);border-color:#4A3F2A}
+.mode.primary .ic{background:var(--gold);color:var(--gold-ink)}
+.mode.primary .tx b{color:var(--accent)}
+.mode[disabled]{opacity:.42}
+
+.bar{height:3px;background:var(--card3);border-radius:2px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:2px;transition:width .4s}
+
+.link-line{display:flex;gap:6px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.link{color:var(--muted);font-size:13px;text-decoration:none;min-height:44px;display:flex;align-items:center;padding:0 10px;border-radius:8px}
+.link:active{color:var(--gold);background:var(--card2)}
+
+/* ---------- 练习页 ---------- */
+#drill{background:var(--bg)}
+.top{
+  display:flex;align-items:center;gap:12px;
+  padding:calc(var(--safe-t) + 52px) 16px 10px;flex:0 0 auto;
+}
+.icon-btn{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+  color:var(--muted);font-size:18px;flex:0 0 44px}
+.icon-btn:active{background:var(--card2);color:var(--text)}
+.top-mid{flex:1;min-width:0}
+.top-mid .t{font-size:11px;letter-spacing:.16em;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;flex:0 0 auto}
+.count b{color:var(--text);font-weight:500}
+.pbar{height:2px;background:var(--card3);flex:0 0 auto;margin:0 16px 4px;border-radius:1px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
+
+.stage{flex:1;min-height:0;padding:8px 16px 4px;perspective:1500px}
+.card{
+  position:relative;width:100%;height:100%;
+  transform-style:preserve-3d;
+  transition:transform .46s cubic-bezier(.2,.75,.2,1);
+  will-change:transform;
+}
+.card.flip{transform:rotateY(180deg)}
+.face{
+  position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border-radius:18px;background:var(--card);border:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:26px 22px;overflow:hidden;
+}
+.face.back{transform:rotateY(180deg);background:var(--card2)}
+.card.flip .face.front{visibility:hidden}
+.card:not(.flip) .face.back{visibility:hidden}
+.face::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(201,168,106,.35),transparent)}
+
+.q-word{
+  font-family:"Microsoft YaHei","Microsoft YaHei UI","PingFang SC","HarmonyOS Sans SC",system-ui,sans-serif;
+  font-weight:700;letter-spacing:-.01em;line-height:1.15;text-align:center;
+  word-break:break-word;max-width:100%;
+}
+.q-ipa{margin-top:14px;color:var(--gold);font-size:15px;letter-spacing:.04em;opacity:.85;text-align:center}
+.q-hint{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:var(--dim);
+  font-size:13px;letter-spacing:.1em;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+.a-cn{
+  font-size:clamp(19px,5.6vw,27px);line-height:1.55;text-align:center;letter-spacing:.02em;
+  max-width:100%;word-break:break-word;
+}
+.a-word{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:13px;text-align:center;letter-spacing:.02em}
+.a-word .w{color:var(--accent);font-family:"Microsoft YaHei","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;font-weight:700;font-size:15px}
+.a-word .i{color:var(--gold);font-size:13px;margin-left:8px;opacity:.8}
+
+.spk{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;
+  background:var(--card3);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:15px}
+.spk:active{background:var(--gold);color:var(--gold-ink)}
+
+/* ---------- 底部操作 ---------- */
+.actions{
+  flex:0 0 auto;padding:12px 16px calc(var(--safe-b) + 14px);
+  display:grid;grid-template-columns:1fr 1fr;gap:11px;
+}
+.btn{
+  height:58px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:15px;font-weight:500;letter-spacing:.06em;transition:transform .1s,opacity .2s;
+}
+.btn:active{transform:scale(.97)}
+.btn-bad{background:var(--card2);border:1px solid var(--line);color:var(--muted)}
+.btn-ok{background:var(--gold);color:var(--gold-ink)}
+.btn:disabled{opacity:.28;pointer-events:none}
+.btn.hidetxt{color:transparent}
+.actions.wait .btn-bad,.actions.wait .btn-ok{background:var(--card2);border:1px solid var(--line);color:var(--dim);pointer-events:none;opacity:1}
+
+/* ---------- 结算 ---------- */
+#done{background:var(--bg);overflow-y:auto;display:flex;flex-direction:column}
+.done-wrap{padding:calc(var(--safe-t) + 40px) 20px calc(var(--safe-b) + 24px);max-width:560px;margin:0 auto;width:100%;flex:1;display:flex;flex-direction:column}
+.done-t{font-size:24px;font-weight:500;margin:0 0 4px;letter-spacing:.03em}
+.done-sub{color:var(--muted);font-size:13px;margin-bottom:24px}
+.big-num{font-size:64px;font-weight:400;letter-spacing:-.02em;color:var(--gold);line-height:1;font-variant-numeric:tabular-nums}
+.big-lbl{color:var(--dim);font-size:11px;letter-spacing:.16em;margin-top:8px;margin-bottom:26px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:26px}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px}
+.cell b{display:block;font-size:24px;font-weight:500;font-variant-numeric:tabular-nums}
+.cell span{font-size:11px;color:var(--dim);letter-spacing:.06em}
+.wrong-list{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 0;margin-bottom:20px;max-height:34vh;overflow-y:auto}
+.wrong-item{display:flex;justify-content:space-between;gap:12px;padding:10px 15px;border-bottom:1px solid var(--line);font-size:13px}
+.wrong-item:last-child{border-bottom:0}
+.wrong-item .w{font-family:"Microsoft YaHei","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;font-weight:700;color:var(--accent)}
+.wrong-item .c{color:var(--dim);font-size:13px;text-align:right;flex:0 0 auto;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.done-actions{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:auto;padding-top:8px}
+.btn-ghost{background:var(--card2);border:1px solid var(--line);color:var(--muted)}
+
+/* 轻提示 */
+#toast{
+  position:fixed;left:50%;bottom:calc(var(--safe-b) + 96px);transform:translate(-50%,10px);
+  background:rgba(38,38,43,.96);border:1px solid var(--line);color:var(--text);
+  padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;
+  transition:opacity .22s,transform .22s;z-index:99;white-space:nowrap;backdrop-filter:blur(8px)
+}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<!-- ============ 首页 ============ -->
+<div class="view on" id="home">
+  <div class="home-wrap">
+    <div class="brand">CET-4 · 2015</div>
+    <h1 class="home-t serif">四级速通卡</h1>
+    <div class="home-sub">翻面看意思，再评会与不会</div>
+
+    <div class="stat-row">
+      <div class="stat gold"><b id="s-know">0</b><span>已掌握</span></div>
+      <div class="stat"><b id="s-seen">0</b><span>见过</span></div>
+      <div class="stat"><b id="s-bad">0</b><span>错词</span></div>
+    </div>
+
+    <p class="sec-label">今日速刷</p>
+    <div class="modes" id="day-list"></div>
+
+    <p class="sec-label">按需练习</p>
+    <div class="modes">
+      <button class="mode" data-mode="wrong">
+        <i class="ic">✕</i>
+        <div class="tx"><b>错词本</b><span id="m-wrong-sub">还没有错词</span></div>
+        <span class="go">›</span>
+      </button>
+      <button class="mode" data-mode="due">
+        <i class="ic">◷</i>
+        <div class="tx"><b>到期复习</b><span id="m-due-sub">按遗忘曲线排队</span></div>
+        <span class="go">›</span>
+      </button>
+      <button class="mode" data-mode="random">
+        <i class="ic">⁂</i>
+        <div class="tx"><b>随机抽查</b><span>全库随机 50 词</span></div>
+        <span class="go">›</span>
+      </button>
+      <button class="mode" data-mode="all">
+        <i class="ic">◎</i>
+        <div class="tx"><b>全部 2015 词</b><span>一次过完，可随时退出</span></div>
+        <span class="go">›</span>
+      </button>
+    </div>
+
+    <div class="link-line">
+      <a class="link" id="btn-speak-cfg" href="javascript:void 0">自动发音：关</a>
+      <a class="link" id="btn-export" href="javascript:void 0">导出进度</a>
+      <a class="link" id="btn-import" href="javascript:void 0">导入</a>
+      <a class="link" id="btn-reset" href="javascript:void 0">重置</a>
+    </div>
+    <input type="file" id="file-import" accept="application/json,.json" hidden>
+  </div>
+</div>
+
+<!-- ============ 练习 ============ -->
+<div class="view" id="drill">
+  <div class="top">
+    <button class="icon-btn" id="btn-back" aria-label="返回">‹</button>
+    <div class="top-mid"><div class="t serif" id="drill-title">Day 1</div></div>
+    <div class="count"><b id="cur-n">1</b> / <span id="all-n">403</span></div>
+  </div>
+  <div class="pbar"><i id="pbar"></i></div>
+
+  <div class="stage">
+    <div class="card" id="card">
+      <div class="face front">
+        <div class="q-word" id="q-word">admission</div>
+        <div class="q-ipa" id="q-ipa">/ədˈmɪʃn/</div>
+        <div class="q-hint">点一下看意思</div>
+      </div>
+      <div class="face back">
+        <button class="spk" id="btn-spk" aria-label="朗读">🔊</button>
+        <div class="a-cn" id="a-cn">准许进入；入场费</div>
+        <div class="a-word"><span class="w" id="a-word">admission</span><span class="i" id="a-ipa"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions wait" id="actions">
+    <button class="btn btn-bad" id="btn-bad">不会</button>
+    <button class="btn btn-ok" id="btn-ok">会</button>
+  </div>
+</div>
+
+<!-- ============ 结算 ============ -->
+<div class="view" id="done">
+  <div class="done-wrap">
+    <h2 class="done-t serif">这一轮结束</h2>
+    <div class="done-sub" id="done-sub">共过 403 词</div>
+    <div class="big-num" id="done-rate">0%</div>
+    <div class="big-lbl">一次就认识</div>
+    <div class="grid2">
+      <div class="cell"><b id="done-ok">0</b><span>会</span></div>
+      <div class="cell"><b id="done-bad">0</b><span>不会</span></div>
+      <div class="cell"><b id="done-re">0</b><span>回收重刷</span></div>
+      <div class="cell"><b id="done-time">0′</b><span>用时</span></div>
+    </div>
+    <div id="done-wrong-wrap" style="display:none">
+      <p class="sec-label" style="margin-bottom:8px">这次没记住的</p>
+      <div class="wrong-list" id="done-wrong"></div>
+    </div>
+    <div class="done-actions">
+      <button class="btn btn-ghost" id="btn-done-home">回首页</button>
+      <button class="btn btn-ok" id="btn-done-again">再来一轮</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+var RAW = [["admission","准许进入；入场费",1,1,"/ədˈmɪʃn/"],["museum","博物馆",1,1,"/mjuˈziːəm/"],["responsible","需负责任的；有责任感的",1,1,"/rɪˈspɑːnsəbl/"],["interview","会见；面试",1,1,"/ˈɪntərvjuː/"],["candidate","申请求职者；投考者",1,1,"/ˈkændɪdət/"],["contact","联系；熟人",1,1,"/ˈkɒntækt/"],["puzzle","迷惑；智力测验",1,1,"/ˈpʌzl/"],["resume","恢复；摘要",1,1,"/rɪ'zju:m/"],["response","回答；反应",1,1,"/rɪˈspɑːns/"],["worthy","值得的；可尊敬的",1,1,"/ˈwɜːrði/"],["workshop","车间；工场",1,1,"/ˈwɜːrkʃɑːp/"],["confess","坦白；承认",1,1,"/kənˈfes/"],["authority","权力；官方",1,1,"/ɔ:ˈθɒrəti/"],["avert","避免；转移",1,1,""],["perceive","感知；感觉",1,1,"/pəˈsi:v/"],["diverse","不同的；多种多样的",1,1,"/daɪˈvɜ:s/"],["expand","扩张；膨胀",1,1,"/ɪkˈspænd/"],["assumption","假定；担任",1,1,""],["employer","雇主",1,1,"/ɪmˈplɔɪər/"],["invalid","无效的；站不住脚的",1,1,""],["bias","偏心；使有偏见",1,1,"/ˈbaɪəs/"],["distinct","有区别的；清楚的",1,1,"/dɪˈstɪŋkt/"],["estate","土地；财产",1,1,"/ɪˈsteɪt/"],["recruit","招募；吸收",1,1,"/rɪˈkru:t/"],["illustrate","说明；给做插图说明",1,1,"/ˈɪləstreɪt/"],["potential","潜在的；潜力",1,1,"/pəˈtenʃl/"],["profession","职业；同行",1,1,"/prəˈfeʃn/"],["executive","主管；行政官",1,1,"/ɪgˈzekjətɪv/"],["supervise","监督；管理",1,1,""],["management","管理；管理部门",1,1,"/ˈmænɪdʒmənt/"],["impose","把强加于；征税等",1,1,"/ɪmˈpəʊz/"],["embarrass","使尴尬",1,1,"/ɪmˈbærəs/"],["ignorance","无知",1,1,""],["lunar","月的；月球的",1,1,"/ˈlu:nə(r)/"],["calendar","日历",1,1,"/ˈkælɪndə(r)/"],["inclusive","包括一切的",1,1,"/ɪnˈklu:sɪv/"],["internal","内的；国内的",1,1,"/ɪnˈtɜːrnl/"],["contract","合同；缩小",1,1,"/'kontraekt/"],["discard","抛弃",1,1,"/dɪsˈkɑ:d/"],["stereotype","陈规；老套",1,1,""],["enhance","提高；增加",1,1,"/ɪnˈhɑ:ns/"],["reinforce","增强",1,1,"/ˌri:ɪnˈfɔ:s/"],["peer","同龄人；贵族",1,1,"/pɪə(r)/"],["contrary","相反的；相反事物",1,1,"/ˈkɒntrəri/"],["fundamental","基本的；基本原则",1,1,"/ˌfʌndəˈmentl/"],["shift","转移；转变",1,1,"/ʃɪft/"],["stem","茎；词干",1,1,"/stem/"],["rid","使摆脱；从中清除",1,1,"/rɪd/"],["participant","参与者",1,1,""],["readily","乐意地；容易地",1,1,"/ˈredɪli/"],["approve","赞成；批准",1,1,"/əˈpruːv/"],["confirm","证实；确认",1,1,"/kənˈfɜ:m/"],["accuse","指控",1,1,"/əˈkju:z/"],["rescue","营救",1,1,"/ˈreskju:/"],["invest","投资；投入",1,1,"/ɪnˈvest/"],["thrill","兴奋；引起激动的事物",1,1,"/θrɪl/"],["application","申请；应用",1,1,"/ˌæplɪ'keɪʃ(ə)n/"],["generous","慷慨的；宽厚的",1,1,"/ˈdʒenərəs/"],["depress","使沮丧；削弱",1,1,"/dɪˈpres/"],["selfish","自私的",1,1,"/ˈselfɪʃ/"],["manual","手工做的；体力的",1,1,"/ˈmænjuəl/"],["temporary","暂时的",1,1,"/ˈtemprəri/"],["unfortunately","遗憾的是",1,1,"/ʌnˈfɔːrtʃənətli/"],["assure","使确信；确保",1,1,"/əˈʃʊə(r)/"],["swift","迅速的；敏捷的",1,1,"/swɪft/"],["contaminate","污染",1,1,"/kənˈtæmɪneɪt/"],["amateur","业余爱好者；外行",1,1,"/ˈæmətə(r)/"],["hazard","危险；尝试着做",1,1,"/ˈhæzəd/"],["continual","不间断的；频频的",1,1,"/kənˈtɪnjuəl/"],["lean","倾斜；靠",1,1,"/liːn/"],["betray","背叛；失信于",1,1,"/bɪˈtreɪ/"],["battery","电池；排炮",1,1,"/ˈbætəri/"],["atmosphere","大气层；空气",1,1,"/ˈætməsfɪr/"],["boast","夸耀；夸口",1,1,"/bəʊst/"],["inherit","继承",1,1,"/ɪnˈherɪt/"],["depict","描绘",1,1,""],["worship","崇拜；敬奉",1,1,"/ˈwɜ:ʃɪp/"],["counsel","律师；劝告",1,1,"/ˈkaʊnsl/"],["concentrate","全神贯注；集中",1,1,"/ˈkɑːnsntreɪt/"],["hypothesis","假说；前提",1,1,""],["suspect","推测；对表示怀疑",1,1,"/səˈspekt/"],["distribution","分发；散布",1,1,"/ˌdɪstrɪˈbjuːʃn/"],["brief","短暂的；简短的",1,1,"/bri:f/"],["stack","整齐的一叠；堆放于",1,1,"/stæk/"],["succession","连续；一连串",1,1,"/səkˈseʃn/"],["presentation","提供；外观",1,1,""],["awful","可怕的；难过的",1,1,"/ˈɔːﬂ/"],["mansion","大厦；宅邸",1,1,""],["fluent","流利的",1,1,"/ˈflu:ənt/"],["inherent","内在的；固有的",1,1,""],["confidence","信任；信心",1,1,"/ˈkɑːnfɪdəns/"],["academic","学院的；学术的",1,1,"/ˌækəˈdemɪk/"],["eloquent","雄辩的；明白显示出的",1,1,""],["enormous","巨大的",1,1,"/ɪˈnɔːməs/"],["hinder","妨碍",1,1,"/ˈhɪndə(r)/"],["mission","使命；代表团",1,1,"/ˈmɪʃn/"],["urge","鼓励；竭力主张",1,1,"/ɜːrdʒ/"],["exemplify","是…的典型；举例证明",1,1,""],["pledge","保证；誓言",1,1,"/pledʒ/"],["fabric","织物；布",1,1,""],["organic","有机的；有机物的",1,1,"/ɔ:ˈgænɪk/"],["campus","大学校园",1,1,"/ˈkæmpəs/"],["typical","典型的",1,1,"/ˈtɪpɪkl/"],["effective","有效的；给人印象深刻的",1,1,"/ɪˈfektɪv/"],["scholarship","奖学金；学问",1,1,"/ˈskɑːlərʃɪp/"],["saving","节省；储蓄金",1,1,"/ˈseɪvɪŋ/"],["current","当前的；流行的",1,1,"/ˈkɜːrənt/"],["likely","可能的；适合的",1,1,"/ˈlaɪkli/"],["package","包裹；一揽子交易",1,1,""],["tuition","教学；学费",1,1,"/tuˈɪʃn/"],["amount","数量；总数",1,1,"/əˈmaʊnt/"],["profile","侧面像；传略",1,1,""],["tend","往往会；趋向",1,1,"/tend/"],["benefit","益处；救济金",1,1,"/ˈbenɪfɪt/"],["proportion","比例；部分",1,1,"/prəˈpɔːrʃn/"],["dean","教长；学院院长",1,1,""],["liberal","开明的；自由的",1,1,"/ˈlɪbərəl/"],["private","私人的；秘密的",1,1,"/ˈpraɪvət/"],["council","委员会；理事会",1,1,"/'kaʊnsɪl/"],["action","行动；作用",1,1,"/ˈækʃn/"],["risk","危险；引起危险的事物或人",1,1,"/rɪsk/"],["blur","模糊；使变模糊",1,1,"/blɜ:(r)/"],["truly","真正地；忠实地",1,1,"/ˈtruːli/"],["vice","缺点；邪恶",1,1,"/vaɪs/"],["loan","贷款；借出",1,1,"/ləʊn/"],["acknowledge","承认；确认",1,1,"/əkˈnɒlɪdʒ/"],["artistic","艺术家的；富有艺术性的",1,1,"/ɑːrˈtɪstɪk/"],["performance","表演；履行",1,1,""],["exceptional","杰出的；异常的",1,1,""],["coach","教练；长途公共汽车",1,1,"/koʊtʃ/"],["creative","有创造力的",1,1,"/kriˈeɪtɪv/"],["fashion","方式；流行款式",1,1,"/ˈfæʃn/"],["pursue","继续；追赶",1,1,"/pəˈsju:/"],["revise","修订；复习",1,1,"/rɪˈvaɪz/"],["attitude","态度；姿态",1,1,"/ˈætɪtuːd/"],["evil","邪恶的；罪恶",1,1,"/ˈi:vl/"],["cash","现款；把兑现",1,1,"/kæʃ/"],["brand","商标的牌子；打烙印于",1,1,"/brænd/"],["pose","造成；提出",1,1,""],["gym/gymnasium","体育馆",1,1,""],["terrific","极妙的；极大的",1,1,"/təˈrɪfɪk/"],["yield","屈服；倒塌",1,1,"/jiːld/"],["imply","暗示",1,1,"/ɪmˈplaɪ/"],["indifferent","冷漠的；一般的",1,1,"/ɪnˈdɪfrənt/"],["somewhat","稍微；有点",1,1,"/ˈsʌmwʌt/"],["anyway","不管怎么说；不论以何种方式",1,1,"/ˈeniweɪ/"],["compute","计算；估算",1,1,"/kəmˈpjuːt/"],["data","数据；资料",1,1,"/ˈdeɪtə,ˈdætə/"],["semester","学期",1,1,"/sɪˈmestər/"],["register","登记；指示",1,1,"/ˈredʒɪstə(r)/"],["inevitable","不可避免的",1,1,"/ɪnˈevɪtəbl/"],["frustrate","使沮丧；挫败",1,1,""],["patience","耐心",1,1,""],["combine","结合；联合",1,1,"/kəmˈbaɪn/"],["specific","特定的；明确的",1,1,"/spəˈsɪfɪk/"],["challenge","艰巨的任务；怀疑",1,1,"/ˈtʃælɪndʒ/"],["outer","外面的；远离中心的",1,1,"/ˈaʊtə(r)/"],["volcano","火山",1,1,"/vɑːlˈkeɪnoʊ/"],["essential","必不可少的；本质的",1,1,"/ɪˈsenʃl/"],["oxygen","氧气",1,1,""],["besides","而且；除之外还",1,1,"/bɪˈsaɪdz/"],["solar","太阳的；太阳能的",1,1,"/ˈsoʊlər/"],["probe","探索；查究",1,1,""],["activity","活动；活跃",1,1,"/ækˈtɪvəti/"],["carbon","碳",1,1,"/ˈkɑːrbən/"],["nitrogen","氮",1,1,"/ˈnaɪtrədʒən/"],["create","创造；引起",1,1,"/kriˈeɪt/"],["bacteria","细菌",1,1,"/bækˈtɪəriə/"],["primitive","原始的；早期的",1,1,"/ˈprɪmətɪv/"],["formation","形成；形成物",1,1,"/fɔːrˈmeɪʃn/"],["error","错误",1,1,"/ˈerə(r)/"],["facilitate","使变得容易；使便利",1,1,"/fəˈsɪlɪteɪt/"],["communication","交流；通信工具",1,1,"/kəˌmjuːnɪˈkeɪʃn/"],["emergency","紧急情况；非常时刻",1,1,"/iˈmɜ:dʒənsi/"],["physician","内科医生",1,1,"/fɪˈzɪʃn/"],["discharge","允许离开；排出",1,1,"/dɪsˈtʃɑ:dʒ/"],["amaze","使大为惊奇；惊愕",1,1,"/əˈmeɪz/"],["version","版本；译本",1,1,"/ˈvɜ:ʃn/"],["detail","细节；枝节",1,1,"/ˈdi:teɪl/"],["episode","一个事件；插曲",1,1,""],["clue","线索",1,1,"/klu:/"],["conduct","管理；指挥",1,1,"/kənˈdʌkt/"],["unusual","不平常的；独特的",1,1,"/ʌnˈjuːʒuəl/"],["oral","口头的",1,1,"/ˈɔ:rəl/"],["security","安全；抵押品",1,1,"/sɪˈkjʊrəti/"],["enjoyable","使人快乐的",1,1,""],["compete","竞争",1,1,"/kəmˈpiːt/"],["responsibility","责任；义务",1,1,"/rɪˌspɑːnsəˈbɪlə /"],["staff","全体职工；全体人员",1,1,"/stæf/"],["arbitrary","随意的；专断的",1,1,"/ˈɑ:bɪtrəri/"],["motivate","激励",1,1,"/ˈməʊtɪveɪt/"],["robot","机器人",1,1,"/ˈroʊbɑːt/"],["mechanical","机械的；力学的",1,1,"/məˈkænɪkl/"],["individual","个别的；独特的",1,1,"/ˌɪndɪˈvɪdʒuəl/"],["identify","认出；把等同于",1,1,"/aɪˈdentɪfaɪ/"],["era","时代；纪元",1,1,"/ˈɪərə/"],["disposal","丢掉；布置",1,1,"/dɪˈspoʊzl/"],["plastic","塑料；信用卡",1,1,"/ˈplæstɪk/"],["approach","靠近；途径",1,1,"/əˈprəʊtʃ/"],["shove","乱推；挤",1,1,""],["valid","有根据的；有效的",1,1,"/ˈvælɪd/"],["territory","领土；领域",1,1,"/ˈterətri/"],["acquaintance","熟人；认识",1,2,"/əˈkweɪntəns/"],["property","财产；房产",1,2,"/ˈprɒpəti/"],["neglect","忽略；疏忽",1,2,"/nɪˈglekt/"],["concern","关心；关系",1,2,"/kənˈsɜːrn/"],["stress","压力；强调",1,2,"/stres/"],["preface","序言",1,2,"/ˈprefəs/"],["straightforward","径直的；正直的",1,2,"/ˌstreɪtˈfɔ:wəd/"],["prevail","流行；占优势",1,2,"/prɪˈveɪl/"],["punishment","惩罚",1,2,"/ˈpʌnɪʃmənt/"],["uneasy","心神不安的；担心的",1,2,"/ʌnˈiːzi/"],["debate","辩论",1,2,"/dɪˈbeɪt/"],["handle","处理；操作",1,2,"/ˈhændl/"],["scare","惊恐；使害怕",1,2,"/sker/"],["swear","诅咒；宣誓",1,2,"/sweə(r)/"],["courtesy","谦恭有礼；有礼貌的举止或言辞",1,2,""],["code","准则；密码",1,2,"/kəʊd/"],["surround","包围；围绕",1,2,"/səˈraʊnd/"],["protective","保护的",1,2,"/prəˈtektɪv/"],["negotiate","协商；顺利通过",1,2,"/nɪˈgəʊʃieɪt/"],["boundary","边界",1,2,"/ˈbaʊndri/"],["sector","部门；部分",1,2,""],["notion","概念；想法",1,2,"/ˈnəʊʃn/"],["commodity","商品",1,2,"/kəˈmɒdəti/"],["appearance","出现；外表",1,2,"/əˈpɪərəns/"],["achievement","成就；实现",1,2,"/əˈtʃiːvmənt/"],["commitment","承诺；信奉",1,2,""],["leap","跳；跃",1,2,"/li:p/"],["intervene","干涉；干扰",1,2,""],["behalf","利益；方面",1,2,"/bɪˈhæf/"],["dignity","庄严；尊严",1,2,"/ˈdɪgnəti/"],["congratulate","祝贺",1,2,"/kənˈɡrætʃuleɪt/"],["criticize/-ise","批评；评论",1,2,"/ˈkrɪtɪsaɪz/"],["discourage","使泄气；阻止",1,2,"/dɪsˈkɜːrɪdʒ/"],["overwhelm","使受不了；征服",1,2,""],["mild","温和的；温柔的",1,2,"/maɪld/"],["arise","出现；由引起",1,2,"/əˈraɪz/"],["impatient","不耐烦的；热切的",1,2,"/ɪmˈpeɪʃnt/"],["respond","回答；做出反应",1,2,"/rɪˈspɑːnd/"],["style","风格；文体",1,2,"/staɪl/"],["mechanic","技工；力学",1,2,"/məˈkænɪk/"],["porter","搬运工人；看门人",1,2,"/'potər/"],["carpenter","木工",1,2,"/ˈkɑːrpəntər/"],["frame","框架；构架",1,2,"/freɪm/"],["inquiry/enquiry","询问；调查",1,2,"/ɪnˈkwaɪəri; ˈɪnkwəri/"],["vacant","未被占用的；空缺的",1,2,"/ˈveɪkənt/"],["abstract","抽象的；摘要",1,2,"/ˈæbstrækt/"],["invitation","邀请；请柬",1,2,"/ˌɪnvɪˈteɪʃn/"],["slim","苗条的；薄的",1,2,""],["qualify","使胜任；使具有资格",1,2,"/ˈkwɑːlɪfaɪ/"],["renew","重新开始；使更新",1,2,"/rɪˈnuː/"],["personnel","人员；人事部门",1,2,""],["website","网站",1,2,""],["utilize/-ise","利用",1,2,"/ˈju:təlaɪz/"],["retire","退休；退役",1,2,"/rɪˈtaɪər/"],["scheme","计划；阴谋",1,2,"/ski:m/"],["trial","审判；试用",1,2,"/ˈtraɪəl/"],["advertise","为做广告；宣传",1,2,""],["flexible","易弯曲的；灵活的",1,2,"/ˈfleksəbl/"],["profitable","有利可图的；有益的",1,2,""],["finance","财政；资金",1,2,"/ˈfaɪnæns/"],["acre","英亩",1,2,"/ˈeɪkər/"],["function","功能；职能",1,2,"/ˈfʌŋkʃn/"],["coordinate","协调；座标",1,2,"/kəʊ'ɔ:dɪneɪt/"],["resident","居民；住院医生",1,2,"/ˈrezɪdənt/"],["controversial","有争议的",1,2,""],["privilege","特权",1,2,"/ˈprɪvəlɪdʒ/"],["neighbo(u)rhood","四邻；邻近地区",1,2,""],["merchant","商人",1,2,"/ˈmɜ:tʃənt/"],["hook","钩；钩状物",1,2,"/hʊk/"],["differ","不同；发生分歧",1,2,"/ˈdɪfər/"],["numerous","众多的",1,2,"/ˈnjuːmərəs/"],["existence","存在；生存",1,2,"/ɪgˈzɪstəns/"],["vary","变化；改变",1,2,"/ˈveri,ˈværi/"],["related","与有亲戚关系的；有关系的",1,2,""],["considering","就来说",1,2,""],["infinite","无限的",1,2,"/ˈɪnfɪnət/"],["imitate","模仿；仿造",1,2,"/ˈɪmɪteɪt/"],["universal","普遍的；通用的",1,2,"/ˌju:nɪˈvɜ:sl/"],["viewpoint","观点",1,2,"/ˈvju:pɔɪnt/"],["fiction","小说",1,2,"/ˈfɪkʃn/"],["elementary","基本的；初级的",1,2,"/ˌelɪˈmentri/"],["container","容器；集装箱",1,2,"/kənˈteɪnər/"],["deadly","致命的；不共戴天的",1,2,"/ˈdedli/"],["elaborate","精心计划的；复杂的",1,2,"/ɪˈlæbərət/"],["phenomenon","现象；非凡的人",1,2,"/fəˈnɒmɪnən/"],["particularly","特别；尤其",1,2,"/pəˈtɪkjələli/"],["rape","强奸",1,2,""],["explosion","爆炸；激增",1,2,"/ɪkˈspləʊʒn/"],["culture","文化；教养",1,2,"/ˈkʌltʃər/"],["isolate","使隔离；使孤立",1,2,"/ˈaɪsəleɪt/"],["homogeneous","同种类的；同性质的",1,2,""],["reward","报答；奖赏",1,2,"/rɪˈwɔːrd/"],["clash","冲突；不协调",1,2,"/klæʃ/"],["curiosity","好奇心；奇物",1,2,"/ˌkjʊriˈɑːsə /"],["concerning","关于",1,2,"/kənˈsɜ:nɪŋ/"],["recreation","娱乐活动；消遣",1,2,"/ˌri:kriˈeɪʃn/"],["media","新闻媒介",1,2,""],["selection","选择；被挑选出来的人或物",1,2,"/sɪˈlekʃn/"],["advertisement/ad","广告；宣传",1,2,"/ˌædvərˈtaɪzmənt/"],["target","目标；靶子",1,2,"/ˈtɑːrɡɪt/"],["agency","代理行；专业行政部门",1,2,"/ˈeɪdʒənsi/"],["appropriate","适当的；私占",1,2,"/əˈproʊpriət/"],["attractive","有吸引力的",1,2,"/əˈtræktɪv/"],["medium","中等的；适中的",1,2,"/ˈmi:diəm/"],["impress","给以深刻的印象；压印",1,2,"/ɪmˈpres/"],["image","形象；印象",1,2,"/ˈɪmɪdʒ/"],["vehicle","交通工具；传播媒介",1,2,"/ˈvi:əkl/"],["channel","频道；渠道",1,2,"/ˈtʃænl/"],["segment","部分；片段",1,2,"/'segmant/"],["available","现成可使用的；可得到的",1,2,"/əˈveɪləbl/"],["sheer","完全的；陡峭的",1,2,""],["expose","暴露；使处于作用之下",1,2,"/ɪk'spəʊz/"],["digital","数字的",1,2,"/ˈdɪdʒɪtl/"],["device","装置；策略",1,2,"/dɪˈvaɪs/"],["commercial","商业的；商品化的",1,2,"/kəˈmɜ:ʃl/"],["network","网状物；广播网",1,2,"/ˈnetwɜːrk/"],["cable","缆绳；电缆",1,2,"/ˈkeɪbl/"],["annual","每年的；年报",1,2,"/ˈænjuəl/"],["revenue","收入；税收",1,2,"/ˈrevənju:/"],["delivery","投递；投递的邮件",1,2,"/dɪˈlɪvəri/"],["conjunction","连接；联合",1,2,"/kənˈdʒʌŋkʃn/"],["Internet","因特网",1,2,"/ˈɪntənet/"],["disperse","分散；消散",1,2,""],["entertain","款待；给娱乐",1,2,"/ˌentəˈteɪn/"],["shelter","掩蔽处；住所",1,2,"/ˈʃeltə(r)/"],["decrease","减小；减少",1,2,"/dɪˈkriːs; ˈdiːkriːs/"],["prominent","突出的；突起的",1,2,"/ˈprɒmɪnənt/"],["persuasion","说服；信念",1,2,""],["revolutionary","革命的；革新的",1,2,"/ˌrevəˈlu:ʃənəri/"],["replace","取代；更换",1,2,"/rɪˈpleɪs/"],["pace","一步；速度",1,2,""],["update","更新；使现代化",1,2,""],["injury","损害；受伤处",1,2,"/ˈɪndʒəri/"],["twist","使缠绕；转动",1,2,"/twɪst/"],["heal","使愈合；使康复",1,2,"/hiːl/"],["balcony","阳台；楼厅",1,2,""],["tragic","悲惨的；悲剧性的",1,2,""],["occasion","时刻；场合",1,2,"/əˈkeɪʒn/"],["tedious","乏味的",1,2,"/ˈtiːdiəs/"],["plot","故事情节；密谋",1,2,"/plɑːt/"],["complicated","复杂的",1,2,"/ˈkɑːmplɪkeɪtɪd/"],["extensive","广阔的；广泛的",1,2,"/ɪkˈstensɪv/"],["appliance","器具",1,2,"/əˈplaɪəns/"],["disguise","假扮；伪装",1,2,"/dɪsˈgaɪz/"],["welfare","福利；福利救济",1,2,"/ˈwelfeə(r)/"],["accent","口音；重音",1,2,"/ˈæksənt/"],["senior","资格较老的；年长的",1,2,"/ˈsiːniər/"],["rob","抢劫；盗窃",1,2,"/rɑːb/"],["pension","养老金；发给养老金",1,2,"/ˈpenʃn/"],["flash","闪烁；飞驰",1,2,"/flæʃ/"],["luxury","奢侈；奢侈品",1,2,"/ˈlʌkʃəri/"],["consultant","顾问；会诊医师",1,2,"/kənˈsʌltənt/"],["cruise","航游；缓慢巡行",1,2,"/kru:z/"],["orient","使适应；使朝向",1,2,"/ˈɔ:rient/"],["collective","集体的；集体",1,2,"/kəˈlektɪv/"],["survival","幸存；幸存者",1,2,""],["violence","暴力；猛烈",1,2,"/ˈvaɪələns/"],["depression","抑郁；萧条期",1,2,"/dɪˈpreʃn/"],["financial","财政的；金融的",1,2,"/faɪˈnænʃl/"],["breed","品种；繁殖",1,2,"/bri:d/"],["divorce","离婚；分离",1,2,"/dɪˈvɔːrs/"],["blend","使混和；使混杂",1,2,"/blend/"],["circular","圆形的；循环的",1,2,"/ˈsɜ:kɪla(r)/"],["toll","过路费；伤亡人数",1,2,""],["married","已婚的",1,2,"/ˈmærid/"],["locate","探明；找出",1,2,"/ˈloʊkeɪt/"],["bankrupt","破产的；彻底缺乏的",1,2,"/ˈbæŋkrʌpt/"],["lease","租约；出租",1,2,"/li:s/"],["greenhouse","温室",1,2,"/ˈɡriːnhaʊs/"],["secure","安全的；牢固的",1,2,"/sɪˈkjʊr/"],["cultivate","耕作；培养",1,2,"/ˈkʌltɪveɪt/"],["gloomy","忧郁的；令人沮丧的",1,2,"/ˈɡluːmi/"],["witness","目击者；见证人",1,2,"/ˈwɪtnəs/"],["emerge","出现；暴露",1,2,"/iˈmɜ:dʒ/"],["advanced","先进的；高级的",1,2,"/ədˈvɑ:nst/"],["raw","自然状态的；生的",1,2,"/rɔ:/"],["ingredient","成分；要素",1,2,"/ɪnˈgri:diənt/"],["vital","生死攸关的；极其重要的",1,2,"/ˈvaɪtl/"],["engage","占用；使从事",1,2,"/ɪnˈgeɪdʒ/"],["generate","产生；引起",1,2,"/ˈdʒenəreɪt/"],["procedure","程序；步骤",1,2,"/prəˈsi:dʒə(r)/"],["acquire","获得；学到",1,2,"/əˈkwaɪər/"],["career","职业",1,2,"/kəˈrɪr/"],["assignment","任务；分配",1,2,"/əˈsaɪnmənt/"],["conventional","常规的；符合习俗的",1,2,"/kənˈvenʃənl/"],["hesitate","犹豫；不情愿",1,2,"/ˈhezɪteɪt/"],["definition","定义；清晰度",1,2,"/ˌdefiˈniʃən/"],["global","全球的；总的",1,2,""],["regardless","不顾后果地；不管怎样",1,2,"/rɪˈɡɑːrdləs/"],["solemn","严肃的；庄严的",1,2,"/ˈsɒləm/"],["relieve","使轻松；减轻",1,2,"/rɪˈliːv/"],["breakthrough","突破",1,2,""],["condemn","谴责；判刑",1,2,"/kənˈdem/"],["poverty","贫穷",1,2,"/ˈpɑːvər /"],["modest","谦虚的；适中的",1,2,"/ˈmɒdɪst/"],["rigid","严格的；刚硬的",1,2,"/ˈrɪdʒɪd/"],["tough","困难的；坚强的",1,2,"/tʌf/"],["elect","选举；选择",1,2,"/ɪˈlekt/"],["instrument","工具；乐器",1,2,"/ˈɪnstrəmənt/"],["competition","竞争；比赛",1,2,"/ˌkɑːmpəˈtɪʃn/"],["primary","首要的；最初的",1,2,"/ˈpraɪmeri/"],["means","方法；金钱",2,1,"/miːnz/"],["talent","才能；天资",2,1,"/ˈtælənt/"],["obtain","获得；通用",2,1,"/əbˈteɪn/"],["competitive","竞争的；好竞争的",2,1,""],["border","边缘；边界",2,1,"/ˈbɔːrdər/"],["powerful","强大的；有力的",2,1,"/ˈpaʊərfl/"],["integrate","使成为一体",2,1,"/ˈɪntɪgreɪt/"],["mutual","相互的；共同的",2,1,"/ˈmju:tʃuəl/"],["stability","稳定",2,1,"/stəˈbɪləti/"],["conscious","意识到的；神志清醒的",2,1,"/ˈkɒnʃəs/"],["represent","作为的代表；象征",2,1,"/reprɪ'zent/"],["humanity","人类；人",2,1,""],["reverse","撤销；使位置颠倒",2,1,"/rɪˈvɜ:s/"],["award","授予；判给",2,1,"/əˈwɔ:d/"],["undergraduate","大学本科生",2,1,"/ˌʌndərˈɡrædʒuət/"],["institution","社会公共机构；制度",2,1,"/ˌɪnstɪˈtju:ʃn/"],["engineering","工程；工程师行业",2,1,"/ˌendʒɪˈnɪrɪŋ/"],["faculty","能力；系",2,1,"/ˈfæklti/"],["graduate","毕业生；研究生",2,1,"/ˈɡrædʒuət/"],["participate","参加",2,1,""],["resource","资源；办法",2,1,"/rɪˈsɔːs/"],["trend","趋势；时尚",2,1,"/trend/"],["portion","一部分；一份",2,1,"/ˈpɔ:ʃn/"],["institute","学院；建立",2,1,"/ˈɪnstɪtju:t/"],["genetic","遗传学的；遗传学",2,1,""],["collaboration","合作；勾结",2,1,"/kəˌlæbəˈreɪʃn/"],["colleague","同事",2,1,"/ˈkɒli:g/"],["facility","设备；便利",2,1,"/fəˈsɪləti/"],["laboratory/lab","实验室",2,1,"/ləˈbɒrətri/"],["arrangement","安排；布置",2,1,"/əˈreɪndʒmənt/"],["consistent","坚持的；一致的",2,1,"/kənˈsɪstənt/"],["circuit","电路；环行",2,1,"/ˈsɜ:kɪt/"],["link","连接；环节",2,1,"/lɪŋk/"],["industrial","工业的",2,1,"/ɪnˈdʌstriəl/"],["sustain","保持；供养",2,1,"/səˈsteɪn/"],["politician","政治家；政客",2,1,"/ˌpɑːləˈtɪʃn/"],["economic","经济的；经济学的",2,1,"/ˌiːkəˈnɒmɪk/"],["fund","基金；储备",2,1,"/fʌnd/"],["inflation","通货膨胀；膨胀",2,1,"/ɪnˈfleɪʃn/"],["steady","稳的；稳定的",2,1,"/ˈstedi/"],["dramatic","引人注目的；戏剧性的",2,1,"/drəˈmætɪk/"],["corresponding","相应的；一致的",2,1,"/ˌkɒrəˈspɒndɪŋ/"],["enrol(l)","入学；招收",2,1,""],["objection","反对；反对的理由",2,1,"/əbˈdʒekʃn/"],["being","人；存在",2,1,"/ˈbiːɪŋ/"],["threaten","威胁；是的征兆",2,1,"/ˈθretn/"],["grasp","抓紧；理解",2,1,"/grɑ:sp/"],["immigrant","移民",2,1,"/ˈɪmɪɡrənt/"],["strengthen","加强；巩固",2,1,"/ˈstreŋθn/"],["ambassador","大使",2,1,""],["arrange","安排；布置",2,1,"/əˈreɪndʒ/"],["sufficient","足够的；充分的",2,1,"/səˈfɪʃnt/"],["reception","招待会；接受",2,1,"/rɪˈsepʃn/"],["suggestion","建议；细微的迹象",2,1,"/səˈdʒestʃən,səɡˈdʒestʃən/"],["confuse","使困惑；混淆",2,1,"/kənˈ uːz/"],["useless","无用的",2,1,"/ˈjuːsləs/"],["athlete","运动员",2,1,"/ˈæθliːt/"],["jam","果酱；堵塞",2,1,"/dʒæm/"],["passport","护照",2,1,""],["relax","放松；放宽",2,1,"/rɪˈlæks/"],["thirst","渴；渴望",2,1,"/θɜːrst/"],["salary","薪水",2,1,"/ˈsæləri/"],["expense","花费；开支",2,1,"/ɪkˈspens/"],["addition","加法；增加的人或物",2,1,"/əˈdɪʃn/"],["instruct","指示；教育",2,1,"/ɪnˈstrʌkt/"],["enrich","充实；使丰富",2,1,""],["conceal","隐藏",2,1,"/kənˈsi:l/"],["generally","通常；普遍地",2,1,"/ˈdʒenrəli/"],["aware","意识到的",2,1,"/əˈweə(r)/"],["seal","封条；图章",2,1,"/si:l/"],["commit","犯错误；罪行等",2,1,"/kəˈmɪt/"],["suicide","自杀；自取灭亡",2,1,""],["disorder","混乱；骚乱",2,1,"/dɪsˈɔːrdər/"],["edit","编辑；校订",2,1,"/ˈedɪt/"],["shortly","立刻；不耐烦地",2,1,"/ˈʃɔːrtli/"],["timely","及时的",2,1,""],["receipt","发票；收据",2,1,"/rɪˈsiːt/"],["drawback","缺点",2,1,"/ˈdrɔ:bæk/"],["disturb","打扰；使不安",2,1,"/dɪˈstɜ:b/"],["comparison","比较；比拟",2,1,"/kəmˈpærɪsn/"],["percentage","百分比",2,1,""],["adequate","充足的；胜任的",2,1,"/ˈædɪkwət/"],["unemployment","失业；失业人数",2,1,""],["hopeless","绝望的",2,1,"/ˈhoʊpləs/"],["despair","绝望；使人绝望的人或事物",2,1,"/dɪˈspeə(r)/"],["globe","地球；世界",2,1,"/ɡloʊb/"],["resolve","解决；决定",2,1,"/rɪˈzɒlv/"],["nominate","提名；任命",2,1,""],["violent","暴力引起的；猛烈的",2,1,"/ˈvaɪələnt/"],["kindness","亲切；仁慈的行为",2,1,"/ˈkaɪndnəs/"],["campaign","运动；战役",2,1,"/kæmˈpeɪn/"],["venture","风险投资；冒险",2,1,"/ˈventʃə(r)/"],["affect","影响",2,1,"/əˈfekt/"],["cooperative","有合作意向的；合作的",2,1,""],["project","计划；课题",2,1,"/ˈprɑːdʒekt/"],["respectively","各自地",2,1,"/rɪˈspektɪvli/"],["boom","激增；繁荣",2,1,"/bu: m/"],["grant","拨款；授予",2,1,"/grɑ:nt/"],["privacy","个人自由；隐私",2,1,""],["hunt","打猎；搜寻",2,1,"/hʌnt/"],["theft","偷窃；失窃",2,1,""],["fraud","欺诈；骗子",2,1,""],["deceive","欺骗",2,1,"/dɪˈsi:v/"],["associate","把联系在一起；结合",2,1,"/əˈsəʊsieɪt/"],["estimate","估计；评价",2,1,"/ˈestɪmət/"],["victim","牺牲品；受害者",2,1,"/ˈvɪktɪm/"],["absolute","十足的；绝对的",2,1,"/ˈæbsəluːt/"],["epidemic","流行病；流传",2,1,""],["advocate","提倡；主张",2,1,"/ˈædvəkeɪt/"],["detect","发现；查明",2,1,"/dɪˈtekt/"],["unlike","和不同",2,1,"/ˌʌnˈlaɪk/"],["unique","唯一的；独特的",2,1,"/ju'nɪ:k/"],["account","记述；账户",2,1,"/əˈkaʊnt/"],["personally","亲身；作为个人",2,1,""],["authorize/-ise","授权",2,1,""],["debt","欠款；负债",2,1,"/det/"],["substantial","大量的；牢固的",2,1,"/səbˈstænʃl/"],["additional","额外的",2,1,"/əˈdɪʃənl/"],["restore","恢复；修复",2,1,"/rɪˈstɔ:(r)/"],["reputation","名声",2,1,"/ˌrepjuˈteɪʃn/"],["community","社区；团体",2,1,"/kəˈmju:nəti/"],["erroneous","错误的",2,1,""],["criminal","罪犯；犯罪的",2,1,"/ˈkrɪmɪnl/"],["automatic","自动的；不假思索的",2,1,"/ˌɔ:təˈmætɪk/"],["solicitor","初级律师；事务律师",2,1,""],["delete","删除",2,1,"/dɪˈli:t/"],["exposure","暴露；揭发",2,1,"/ɪkˈspəʊʒə(r)/"],["protection","保护",2,1,"/prəˈtekʃn/"],["objective","目标；客观的",2,1,"/əbˈdʒektɪv/"],["assume","假定；担任",2,1,"/əˈsju:m/"],["option","选择；选择权",2,1,"/ˈɑːpʃn/"],["anonymous","匿名的；无特色的",2,1,""],["category","种类；类",2,1,"/ˈkætəgəri/"],["display","陈列；展览",2,1,"/dɪˈspleɪ/"],["apply","申请；适用",2,1,"/əˈplaɪ/"],["safeguard","维护；预防措施",2,1,""],["representative","代表；有代表性的",2,1,"/ˌreprɪ'zentatɪv/"],["assign","选派；指定",2,1,"/əˈsaɪn/"],["employment","工作；雇用",2,1,"/ɪmˈplɔɪmənt/"],["specifically","特别地；明确地",2,1,""],["eliminate","排除；淘汰",2,1,"/ɪˈlɪmɪneɪt/"],["reference","提到；参考",2,1,"/ˈrefrəns/"],["solution","解决；解决方法",2,1,"/səˈluːʃn/"],["relevant","有关的；切题的",2,1,"/ˈreləvənt/"],["confidential","秘密的；表示信任的",2,1,""],["background","背景",2,1,"/ˈbækɡraʊnd/"],["minor","较小的；次要的",2,1,"/ˈmaɪnə(r)/"],["offence/-se","犯规；违法行为",2,1,""],["apparent","显然的；表面上的",2,1,"/əˈpærənt/"],["submit","屈服；提交",2,1,"/səbˈmɪt/"],["appeal","呼吁；吸引力",2,1,"/əˈpi:l/"],["interrupt","打断；打扰",2,1,"/ˌɪntəˈrʌpt/"],["marvel(l)ous","惊人的",2,1,"/ˈmɑːvələs/"],["absent","缺席的；不存在的",2,1,"/ˈæbsənt/"],["owing","应付的",2,1,""],["offend","冒犯；使厌恶",2,1,"/əˈfend/"],["undergo","经历；遭受",2,1,"/ˌʌndəˈgəʊ/"],["conference","会议；商谈",2,1,"/ˈkɒnfərəns/"],["compensation","补偿的款物；赔偿",2,1,""],["suite","套间；一套家具",2,1,""],["assist","帮助",2,1,"/əˈsɪst/"],["thrive","兴旺；繁荣",2,1,"/θraɪv/"],["limp","软弱的；软的",2,1,""],["cripple","跛子；使跛",2,1,"/ˈkrɪpl/"],["fascinate","强烈地吸引；迷住",2,1,""],["favo(u)rite","特别受喜爱的；特别喜爱的人或物",2,1,""],["portrait","肖像",2,1,"/ˈpɔ:treɪt/"],["gaze","注视",2,1,"/ɡeɪz/"],["horizon","地平线；眼界",2,1,"/həˈraɪzn/"],["intelligent","聪明的",2,1,"/ɪnˈtelɪdʒənt/"],["commute","经常乘车或船等往返于两地；减刑",2,1,""],["diagnose","诊断",2,1,"/ˈdaɪəgnəʊz/"],["breakdown","垮台；衰竭",2,1,""],["recognize/-ise","认出；确认",2,1,"/ˈrekəgnaɪz/"],["release","释放；解除",2,1,"/rɪˈliːs/"],["publicity","公众的注意；宣传",2,1,""],["collapse","倒坍；崩溃",2,1,"/kəˈlæps/"],["unconscious","失去知觉的；无意识的",2,1,"/ʌnˈkɒnʃəs/"],["exchange","交换；兑换",2,1,"/ɪksˈtʃeɪndʒ/"],["volunteer","志愿者；志愿兵",2,1,""],["rarely","不常；难得",2,1,"/ˈrerli/"],["traditional","传统的；惯例的",2,1,"/trəˈdɪʃənl/"],["modernize/-ise","使现代化",2,1,""],["connection/-exion","联系；连接",2,1,"/kəˈnekʃn/"],["keen","热心的；敏锐的",2,1,"/ki:n/"],["accustomed","习惯于的；通常的",2,1,"/əˈkʌstəmd/"],["inquire/enquire","询问",2,1,"/ɪnˈkwaɪər/"],["chronic","慢性的；长久的",2,1,""],["disrupt","使中断；扰乱",2,1,"/dis'rʌpt/"],["psychiatrist","精神科医生；精神病专家",2,1,""],["specialist","专家",2,1,"/ˈspeʃəlɪst/"],["fatigue","疲劳；使疲劳",2,1,"/fəˈti:g/"],["grave","坟墓；严重的",2,1,"/ɡreɪv/"],["specialize/-ise","专攻",2,1,"/ˈspeʃəlaiz/"],["festival","节日",2,1,"/ˈfestɪvl/"],["crisis","危机；决定性时刻",2,1,"/ˈkraɪsɪs/"],["weary","疲劳的；令人厌倦的",2,1,"/ˈwɪri/"],["diet","日常饮食；特种饮食",2,1,"/ˈdaɪət/"],["guarantee","保证；保证书",2,1,"/ˌgærənˈti:/"],["emotional","令人动情的；情绪激动的",2,1,"/ɪˈmoʊʃənl/"],["exhaust","使筋疲力尽；用光",2,1,"/ɪgˈzɔ:st/"],["encounter","遇到；遭遇",2,1,"/ɪnˈkaʊntə(r)/"],["obligation","义务；责任",2,2,""],["utter","说；完全的",2,2,"/ˈʌtə(r)/"],["despite","尽管",2,2,"/dɪˈspaɪt/"],["observe","注意到；观察",2,2,"/əbˈzɜ:v/"],["nonetheless","尽管如此",2,2,""],["optimism","乐观；乐观主义",2,2,"/ˈɒptɪmɪzəm/"],["barely","仅仅；几乎不",2,2,""],["drag","拖；迫使",2,2,"/dræg/"],["finite","有限的；限定的",2,2,"/ˈfaɪnaɪt/"],["positive","确实的；积极的",2,2,"/ˈpɑːzətɪv/"],["practically","几乎；实际上",2,2,"/ˈpræktɪkli/"],["impact","影响；冲击",2,2,"/ˈɪmpækt/"],["gradual","逐渐的；不陡的",2,2,"/ˈgrædʒuəl/"],["leak","使漏；泄露",2,2,"/liːk/"],["plug","插头；插座",2,2,"/plʌɡ/"],["routine","例行公事；例行的",2,2,"/ru:ˈti:n/"],["spur","刺激物；激励",2,2,"/spɜ: (r)/"],["nevertheless","仍然",2,2,"/ˌnevəðəˈles/"],["alter","改变",2,2,"/ˈɔːltər/"],["tune","曲子；为乐器调音",2,2,"/tuːn/"],["reclaim","要回；开垦",2,2,""],["stale","不新鲜的；陈腐的",2,2,"/steɪl/"],["shortage","缺少",2,2,"/ˈʃɔ:tɪdʒ/"],["investment","投资；投入",2,2,"/ɪnˈvestmənt/"],["donate","捐赠",2,2,""],["process","过程；工序",2,2,"/'prɑses/"],["deprive","剥夺",2,2,"/dɪˈpraɪv/"],["amuse","逗乐；给提供娱乐",2,2,"/əˈmju:z/"],["decorate","装饰",2,2,"/ˈdekəreɪt/"],["client","委托人；顾客",2,2,""],["tender","嫩的；疼痛的",2,2,"/ˈtendər/"],["desirable","值得想望的；可取的",2,2,"/dɪˈzaɪərəbl/"],["define","给下定义；限定",2,2,"/dɪˈfaɪn/"],["bid","企图；投标",2,2,"/bɪd/"],["farewell","告别；欢送会",2,2,"/ˌfeəˈwel/"],["view","看法；观察",2,2,"/vjuː/"],["recommend","推荐；劝告",2,2,"/ˌrekəˈmend/"],["drain","排走；渐渐耗尽",2,2,"/dreɪn/"],["burden","重担；负荷",2,2,"/ˈbɜːrdn/"],["alternative","供选择的；另类的",2,2,"/ɔ:lˈtɜ:nətɪv/"],["quit","停止；放弃",2,2,"/kwɪt/"],["magic","魔术；魔力",2,2,"/ˈmædʒɪk/"],["latter","后者；后者的",2,2,"/ˈlætə(r)/"],["former","以前的；前者",2,2,"/ˈfɔ:mə(r)/"],["concrete","具体的；混凝土",2,2,"/ˈkɒŋkri:t/"],["efficient","效率高的",2,2,"/ɪˈfɪʃnt/"],["circulate","使循环；散布",2,2,"/ˈsɜ:kjəleɪt/"],["fossil","化石；老顽固",2,2,""],["cite","引用；传唤",2,2,"/saɪt/"],["contribute","捐款；促成",2,2,"/kənˈtrɪbjuːt/"],["launch","发动；使开始从事",2,2,"/lɔ:ntʃ/"],["bar","酒吧间；条",2,2,"/bɑːr/"],["personality","个性；人物",2,2,""],["spot","地点；污点",2,2,"/spɑːt/"],["beforehand","预先",2,2,""],["crash","碰撞；垮台",2,2,"/kræʃ/"],["overtake","超过；突然降临于",2,2,"/ˌoʊvərˈteɪk/"],["sightseeing","观光",2,2,"/ˈsaɪtsi:ɪŋ/"],["historical","历史上的",2,2,"/hɪˈstɔːrɪkl/"],["saint","圣徒；圣人",2,2,"/seɪnt/"],["fantastic","极好的；难以相信的",2,2,""],["fairy","小仙子",2,2,""],["publish","出版；公布",2,2,"/ˈpʌblɪʃ/"],["originate","起源于；创造",2,2,""],["ancient","古代的；年老的",2,2,"/ˈeɪnʃənt/"],["pop","突然出现；发出砰的响声",2,2,"/pɑːp/"],["grab","抓取；赶紧做",2,2,""],["wrinkle","皱纹；使起皱纹",2,2,""],["invisible","看不见的",2,2,"/ɪnˈvɪzəbl/"],["platform","平台；站台",2,2,"/ˈplætfɔ:m/"],["memorial","纪念的；纪念碑",2,2,"/məˈmɔːriəl/"],["dictate","口授；命令",2,2,"/dɪkˈteɪt/"],["decline","下降；衰退",2,2,"/dɪˈklaɪn/"],["punctual","准时的",2,2,"/ˈpʌŋktʃuəl/"],["ensure","确保",2,2,"/ɪn'ʃʊə(r)/"],["accomplish","完成；实现",2,2,"/əˈkɑːmplɪʃ/"],["deficiency","缺乏；缺点",2,2,""],["failure","失败；失败的人或事",2,2,"/ˈfeɪljər/"],["confident","确信的；有信心的",2,2,"/ˈkɑːnfɪdənt/"],["distract","使分心",2,2,""],["reluctant","不情愿的",2,2,"/rɪˈlʌktənt/"],["regulation","规则；管理",2,2,"/ˌreɡjuˈleɪʃn/"],["tremble","颤抖；摇晃",2,2,"/ˈtrembl/"],["transform","使改观；变换",2,2,"/trænsˈfɔːrm/"],["compel","强迫",2,2,"/kəmˈpel/"],["tragedy","灾难；悲剧",2,2,"/ˈtrædʒədi/"],["subsequent","随后的",2,2,"/ˈsʌbsɪkwənt/"],["virus","病毒",2,2,"/ˈvaɪrəs/"],["economical","节约的；经济的",2,2,"/ˌiːkəˈnɒmɪkl/"],["reveal","揭露；展现",2,2,"/rɪˈvi:l/"],["indicate","指出；表明",2,2,"/ˈɪndɪkeɪt/"],["organ","器官；风琴",2,2,"/ˈɔ:gən/"],["remedy","补救办法；药品",2,2,"/ˈremədi/"],["miserable","痛苦的；令人难受的",2,2,"/ˈmizərəbl/"],["liquid","液体；液态的",2,2,"/ˈlɪkwɪd/"],["peril","严重危险",2,2,"/ˈperəl/"],["experienced","有经验的；熟练的",2,2,"/ɪkˈspɪəriənst/"],["murder","谋杀",2,2,"/ˈmɜ:də(r)/"],["mortgage","按揭贷款",2,2,"/ˈmɔ:gɪdʒ/"],["accountable","负责任的",2,2,"/əˈkaʊntəbl/"],["discount","折扣",2,2,"/ˈdɪskaʊnt/"],["charge","收费；控告",2,2,"/tʃɑ:dʒ/"],["organism","有机体；生物体",2,2,"/ˈɔ:gənɪzəm/"],["journalism","新闻业",2,2,"/ˈdʒɜ:nəlɪzəm/"],["journal","杂志；期刊",2,2,"/ˈdʒɜ:nl/"],["capital","资本；首都",2,2,"/ˈkæpɪtl/"],["credit","信用；信用贷款",2,2,"/ˈkredɪt/"],["incredible","难以置信的；极好的",2,2,"/ɪnˈkredəbl/"],["civil","公民的；民事的",2,2,"/ˈsɪvl/"],["citizen","市民",2,2,"/ˈsɪtɪzn/"],["civilization","文明；开化",2,2,"/ˌsɪvəlaɪˈzeɪʃn/"],["barrier","屏障；障碍",2,2,"/ˈbæriə(r)/"],["squeeze","挤；压",2,2,"/skwi:z/"],["aptitude","能力；天赋",2,2,"/ˈæptɪtju:d/"],["adapt","改编；适应",2,2,"/əˈdæpt/"],["phase","阶段；时期",2,2,"/feɪz/"],["cabinet","橱柜；内阁",2,2,"/ˈkæbɪnət/"],["blanket","毛毯；总括的",2,2,"/ˈblæŋkɪt/"],["bundle","捆；一批",2,2,"/ˈbʌndl/"],["sparkle","光；活力",2,2,"/ˈspɑ:kl/"],["startle","使惊吓",2,2,"/ˈstɑ:tl/"],["packet","小包",2,2,"/ˈpækɪt/"],["scenery","风景；舞台布景",2,2,"/ˈsi:nəri/"],["anchor","锚；抛锚",2,2,"/ˈæŋkə(r)/"],["custom","风俗；习惯",2,2,"/ˈkʌstəm/"],["counter","柜台；对立面",2,2,"/ˈkaʊntə(r)/"],["contend","声称；主张",2,2,"/kənˈtend/"],["content","内容；目录",2,2,"/'kɒntent/"],["implicit","含蓄的；隐含的",2,2,"/ɪmˈplɪsɪt/"],["implication","可能的影响；暗指",2,2,"/ˌɪmplɪˈkeɪʃn/"],["declare","声明；宣告",2,2,"/dɪˈkleə(r)/"],["determine","决定；决心",2,2,"/dɪˈtɜ:mɪn/"],["devote","奉献；专用于",2,2,"/[dɪˈvəʊt/"],["devotion","奉献；忠诚",2,2,"/dɪˈvəʊʃn/"],["immediate","立即的；目前的",2,2,"/ɪˈmi:diət/"],["intermediate","中间的；中级的",2,2,"/ˌɪntəˈmi:diət/"],["command","要求",2,2,"/kəˈmɑ:nd/"],["minister","部长；大臣",2,2,"/ˈmɪnɪstə(r)/"],["complex","复杂的",2,2,"/ˈkɒmpleks/"],["edition","版本",2,2,"/ɪˈdɪʃn/"],["editor","编辑；编者",2,2,"/ˈedɪtə(r)/"],["radical","激进的；根本的",2,2,"/ˈrædɪkl/"],["ample","充足的；足够的",2,2,"/ˈæmpl/"],["voyage","航行；航海",2,2,"/ˈvɔɪɪdʒ/"],["bonus","奖金；红利",2,2,"/ˈbəʊnəs/"],["migrate","迁徙；移居",2,2,"/maɪˈgreɪt/"],["migrant","候鸟；移居者",2,2,"/ˈmaɪgrənt/"],["obese","肥胖的；病态肥胖的",2,2,"/əʊˈbi:s/"],["glory","荣誉；光荣",2,2,"/ˈglɔ:ri/"],["judgement","亦作；判断",2,2,"/ˈdʒʌdʒmənt/"],["diminish","减少；降低",2,2,"/dɪˈmɪnɪʃ/"],["delighted","高兴的；快乐的",2,2,"/dɪˈlaɪtɪd/"],["deny","否定；否认",2,2,"/dɪˈnaɪ/"],["department","部门；部",2,2,"/dɪˈpɑ:tmənt/"],["deposit","储存；放置",2,2,"/dɪˈpɒzɪt/"],["domestic","国内的；家庭的",2,2,"/dəˈmestɪk/"],["partial","部分的；偏袒的",2,2,"/ˈpɑ:ʃl/"],["depart","离开；出发",2,2,"/dɪˈpɑ:t/"],["departure","离开；启程",2,2,"/dɪˈpɑ:tʃə(r)/"],["derive","起源；获得",2,2,"/diˈraiv/"],["particle","粒子；微粒",2,2,"/ˈpɑ:tɪkl/"],["extend","延长；扩大",2,2,"/ɪkˈstend/"],["extension","扩大；延伸",2,2,"/ɪkˈstenʃn/"],["comparative","比较的；相对的",2,2,"/kəmˈpærətɪv/"],["appear","出现",2,2,"/əˈpɪə(r)/"],["parade","游行；检阅",2,2,"/pəˈreɪd/"],["separate","单独的；分开的",2,2,"/ˈsepəreɪt/"],["parallel","平行的；类似的",2,2,"/ˈpærəlel/"],["rhythm","节奏；韵律",2,2,"/ˈrɪðəm/"],["graceful","优美的；优雅的",2,2,"/ˈgreɪsfl/"],["gratitude","感谢；感激",2,2,"/ˈgrætɪtju:d/"],["peculiar","奇怪的；特殊的",2,2,"/pɪˈkju:liə(r)/"],["guidance","指导；引导",2,2,"/ˈgaɪdns/"],["significance","意义；重要性",2,2,"/sɪgˈnɪfɪkəns/"],["tolerate","忍受；容忍",2,2,"/ˈtɒləreɪt/"],["tolerance","忍受；宽容",2,2,"/ˈtɒlərəns/"],["tolerant","容忍的；宽容的",2,2,"/ˈtɒlərənt/"],["assistance","协助；援助",2,2,"/əˈsɪstəns/"],["prohibit","禁止；阻止",2,2,"/prəˈhɪbɪt/"],["prompt","迅迷的；立刻的",2,2,"/prɒmpt/"],["propose","提议；求婚",2,2,"/prəˈpəʊz/"],["protest","抗议",2,2,"/ˈprəʊtest/"],["provided","以为条件；假如",2,2,"/prəˈvaɪdɪd/"],["provision","预备；供应",2,2,"/prəˈvɪʒn/"],["proclaim","宣布；表明",2,2,"/prəˈkleɪm/"],["provoke","激怒；引起",2,2,"/prəˈvəʊk/"],["purchase","购买",2,2,"/ˈpɜ:tʃəs/"],["pursuit","追赶；追求",2,2,"/pəˈsju:t/"],["defeat","战胜；击败",2,2,"/dɪˈfi:t/"],["defy","反抗；使不能",2,2,"/dɪˈfaɪ/"],["anxious","焦虑的；渴望的",2,2,"/ˈæŋkʃəs/"],["harmony","融洽；和谐",2,2,"/ˈhɑ:məni/"],["harmonious","和谐的；协调的",2,2,"/hɑ:ˈməʊniəs/"],["infect","传染",2,2,"/ɪnˈfekt/"],["infectious","传染的；有感染力的",2,2,"/ɪnˈfekʃəs/"],["spacious","宽敞的；广阔的",2,2,"/ˈspeɪʃəs/"],["conscientious","勤勉认真的；一丝不苟的",2,2,"/ˌkɒnʃiˈenʃəs/"],["prosperous","繁荣的",2,2,"/ˈprɒspərəs/"],["prosperity","繁荣；昌盛",2,2,"/prɒˈsperəti/"],["ambitious","有雄心壮志的",2,2,"/æmˈbɪʃəs/"],["obvious","明显的；显而易见的",2,2,"/ˈɒbviəs/"],["consciousness","意识；观念",3,1,"/ˈkɒnʃəsnəs/"],["detective","侦探；侦探的",3,1,"/dɪˈtektɪv/"],["decay","衰退；腐烂",3,1,"/dɪˈkeɪ/"],["tremendous","巨大的；极大的",3,1,"/trəˈmendəs/"],["marvelous","让人惊讶的；极好的",3,1,"/ˈmɑːvələs/"],["jealous","妒忌的",3,1,"/ˈdʒeləs/"],["poison","毒药",3,1,"/ˈpɔɪzn/"],["poisonous","有毒的；有害的",3,1,"/ˈpɔɪzənəs/"],["demonstrate","证明；证实",3,1,"/ˈdemənstreɪt/"],["deputy","副手；代理",3,1,"/ˈdepjuti/"],["continuous","连续不断的；持续的",3,1,"/kənˈtɪnjuəs/"],["ashamed","羞愧的；惭愧的",3,1,"/əˈʃeɪmd/"],["deliberate","故意的；不慌不忙的",3,1,"/dɪˈlɪbərət/"],["deliberately","故意；不慌不忙地",3,1,"/dɪ'liberetlɪ/"],["deteriorate","恶化",3,1,"/dɪˈtɪəriəreɪt/"],["arouse","唤醒；引起",3,1,"/əˈraʊz/"],["concept","概念；观念",3,1,"/ˈkɒnsept/"],["avenue","大街；林荫道",3,1,"/ˈævinju:/"],["capable","有能力的；有才能的",3,1,"/ˈkeɪpəbl/"],["occupy","占领；占用",3,1,"/ˈɒkjupaɪ/"],["occupation","占领；职业",3,1,"/ˌɒkjuˈpeɪʃn/"],["defense","防卫；保护",3,1,"/dɪ'fens/"],["occasional","偶然的；临时的",3,1,"/əˈkeɪʒənl/"],["region","地区；地带",3,1,"/ˈri:dʒən/"],["regulate","管理；控制",3,1,"/ˈregjuleɪt/"],["royal","王室的；皇家的",3,1,"/ˈrɔɪəl/"],["corrupt","贪污的；使腐化",3,1,"/kəˈrʌpt/"],["moral","道德的；合乎道德的",3,1,"/ˈmɒrəl/"],["orbit","环绕运行；轨道",3,1,"/ˈɔ:bɪt/"],["antique","文物；陈旧的",3,1,"/ænˈti:k/"],["nourish","滋养；养育",3,1,"/ˈnʌrɪʃ/"],["inferior","下等的；级别低的",3,1,"/ɪnˈfɪəriə(r)/"],["optional","可选择的",3,1,"/ˈɒpʃənl/"],["adoption","采用；收养",3,1,"/əˈdɒpʃn/"],["geology","地质学；地质",3,1,"/ˌdʒi:ə'lɒdʒɪ/"],["sensible","明智的；意识到的",3,1,"/ˈsensəbl/"],["sensitive","敏感的；灵敏的",3,1,"/ˈsensətɪv/"],["consent","同意；赞成",3,1,"/kənˈsent/"],["resent","愤恨；怨恨",3,1,"/reˈsent/"],["fraction","小部分；分数",3,1,"/ˈfrækʃn/"],["fragment","碎片；片段",3,1,"/fragmant/"],["principal","主要的；校长",3,1,"/p'rɪnsəpl/"],["principle","原则",3,1,"/ˈprɪnsəpl/"],["premier","首相；首要的",3,1,"/ˈpremiə(r)/"],["preferable","更可取的；更好的",3,1,"/ˈprefrəbl/"],["preference","偏爱；喜爱",3,1,"/ˈprefrəns/"],["preliminary","预备的；初步的",3,1,"/prɪˈlɪmɪnəri/"],["prejudice","偏见；成见",3,1,"/ˈpredʒudɪs/"],["pretend","假装；装作",3,1,"/prɪ'tend/"],["prevent","预防；防止",3,1,"/prɪ'vent/"],["precise","精确的；清晰的",3,1,"/prɪˈsaɪs/"],["invade","入侵；干扰",3,1,"/ɪnˈveɪd/"],["index","索引；指标",3,1,"/ɪnˈdeks/"],["thoughtful","沉思的；体贴的",3,1,"/ˈθɔ:tfl/"],["considerate","体贴的；体谅的",3,1,"/kənˈsɪdərət/"],["faithful","忠诚的；如实的",3,1,"/ˈfeɪθfl/"],["fruitful","成果丰硕的",3,1,"/fru:tfl/"],["scholar","学者",3,1,"/ˈskɒlə(r)/"],["plentiful","丰富的；富裕的",3,1,"/'plentɪfl/"],["skillful","灵巧的；熟练的",3,1,"/'skɪlfl/"],["dynamic","动力的；有活力的",3,1,"/daɪˈnæmɪk/"],["magnetic","有磁性的；有吸引力的",3,1,"/mægˈnetɪk/"],["alcohol","酒精",3,1,"/ˌælkəˈhɒl/"],["diplomatic","外交上的；灵活变通的",3,1,"/ˌdɪpləˈmætɪk/"],["idealistic","理想主义的；空想的",3,1,"/ˌaɪdiəˈlɪstɪk/"],["strategic","战略性的；关键的",3,1,"/strəˈti:dʒɪk/"],["ethic","道德规范；伦理学",3,1,"/ˈeθɪk/"],["pessimistic","悲观的；悲观主义的",3,1,"/ˌpesɪˈmɪstɪk/"],["romantic","浪漫的",3,1,"/rəʊˈmæntɪk/"],["characteristic","特征；典型的",3,1,"/ˌkærəktəˈrɪstɪk/"],["cubic","立方形的",3,1,"/ˈkju:bɪk/"],["brochure","手册；小册子",3,1,"/ˈbrəʊʃə(r)/"],["insure","投保；承保",3,1,"/ɪnˈʃʊə(r)/"],["insurance","保险；保险费",3,1,"/ɪnˈʃʊərəns/"],["panel","嵌板；镶板",3,1,"/ˈpænl/"],["input","输入；投入资源",3,1,"/ˈɪnpʊt/"],["install","安装；任命",3,1,"/ɪnˈstɔ:l/"],["instant","立即的；瞬间",3,1,"/ˈɪnstənt/"],["instinct","天性",3,1,"/ˈɪnstɪŋkt/"],["insult","侮辱；冒犯",3,1,"/ɪnˈsʌlt/"],["investigate","调查",3,1,"/ɪnˈvɛstɪˌɡet/"],["insane","精神失常的；疯狂的",3,1,"/ɪnˈseɪn/"],["implement","实行；工具",3,1,"/ˈimplimənt/"],["impulse","冲动；推动力",3,1,"/ˈɪmpʌls/"],["inflate","充气；膨胀",3,1,"/ɪnˈfleɪt/"],["insight","洞察力；领悟",3,1,"/ˈɪnsaɪt/"],["intact","完整的",3,1,"/ɪnˈtækt/"],["intake","吸收；摄取量",3,1,"/ˈɪnteɪk/"],["intrude","闯入；侵入",3,1,"/ɪnˈtru:d/"],["irregular","不规则的；非正规的",3,1,"/ɪˈregjələ(r)/"],["irrigate","灌溉；冲洗",3,1,"/ˈɪrɪgeɪt/"],["object","物体；目标",3,1,"/ˈɒbdʒɪkt/"],["oblige","迫使；帮忙",3,1,"/əˈblaɪdʒ/"],["obstacle","障碍；障碍物",3,1,"/ˈɒbstəkl/"],["vague","含糊的；不明确的",3,1,"/veɪg/"],["construct","建造；建设",3,1,"/kənˈstrʌkt/"],["structure","结构；构造",3,1,"/ˈstrʌktʃə(r)/"],["destruction","破坏；毁灭",3,1,"/dɪˈstrʌkʃn/"],["instruction","教授；指导",3,1,"/ɪnˈstrʌkʃn/"],["navy","海军",3,1,"/ˈneɪvi/"],["navigate","导肮；航行",3,1,"/ˈnævɪgeɪt/"],["pump","泵；用泵抽送",3,1,"/pʌmp/"],["prescribe","开处方",3,1,"/prɪˈskraɪb/"],["artificial","人造的；虚伪的",3,1,"/ˌɑ:tɪˈfɪʃl/"],["infer","推断；推论",3,1,"/ɪnˈfɜ:(r)/"],["vigor","活力；精力",3,1,"/'vɪgə/"],["vigorous","充满活力的",3,1,"/ˈvɪgərəs/"],["vivid","生动的；清晰的",3,1,"/ˈvɪvɪd/"],["enclose","围住",3,1,"/ɪnˈkləʊz/"],["exclusively","排外地；专门地",3,1,"/ɪk'sklu:sɪvlɪ/"],["moisture","潮气；湿气",3,1,"/ˈmɔɪstʃə(r)/"],["moist","潮湿的；湿润的",3,1,"/mɔɪst/"],["feature","特征；特色",3,1,"/ˈfi:tʃə(r)/"],["manufacture","大规模制造；产品",3,1,"/ˌmænjuˈfæktʃə(r)/"],["restrict","限制；限定",3,1,"/rɪˈstrɪkt/"],["stimulate","刺激；激励",3,1,"/'stɪmjəˌlet/"],["innovate","创新；革新",3,1,"/ˈɪnəveɪt/"],["innovation","创新；革新",3,1,"/ˌɪnəˈveɪʃn/"],["innovative","革新的；创新的",3,1,"/ˈɪnəveɪtɪv/"],["violate","侵犯；违反",3,1,"/ˈvaɪəleɪt/"],["delicate","精致的；易损的",3,1,"/ˈdelɪkət/"],["evaluate","评估；估价",3,1,"/ɪˈvæljueɪt/"],["penetrate","穿过；渗透",3,1,"/ˌpenɪˈtreɪt/"],["anticipate","预料；预期",3,1,"/ænˈtɪsɪpeɪt/"],["furnish","布置家具",3,1,"/ˈfɜ:nɪʃ/"],["furniture","家具",3,1,"/ˈfɜ:nɪtʃə(r)/"],["pirate","海盗；盗版",3,1,"/ˈpaɪrət/"],["vibrate","使颤动",3,1,"/vaɪˈbreɪt/"],["accelerate","使加速",3,1,"/əkˈseləreɪt/"],["justice","公正；正义",3,1,"/ˈdʒʌstɪs/"],["adjust","调整；调节",3,1,"/əˈdʒʌst/"],["petrol","汽油",3,1,"/ˈpetrəl/"],["velocity","速度",3,1,"/vəˈlɒsəti/"],["integrity","完整；诚实",3,1,"/ɪnˈtegrəti/"],["density","密度",3,1,"/ˈdensəti/"],["dense","密集的",3,1,"/dens/"],["elastic","有弹性的；灵活的",3,1,"/ɪˈlæstɪk/"],["forbid","禁止；不许",3,1,"/fəˈbɪd/"],["minority","少数；少数民族",3,1,"/maɪˈnɒrəti/"],["nationality","国籍；民族",3,1,"/ˌnæʃəˈnæləti/"],["joint","联合的；共同的",3,1,"/dʒɔɪnt/"],["incline","倾向于；斜坡",3,1,"/ɪnˈklaɪn/"],["penalty","惩罚；处罚",3,1,"/ˈpenəlti/"],["collaborate","合作",3,1,"/kəˈlæbəreɪt/"],["multiply","乘；迅速增加",3,1,"/ˈmʌltɪplaɪ/"],["forecast","预测；预报",3,1,"/ˈfɔ:kɑ:st/"],["foremost","最重要的；最前的",3,1,"/ˈfɔ:məʊst/"],["legislate","立法；制定法律",3,1,"/ˈledʒɪsleɪt/"],["refrigerator","冰箱；冷藏库",3,1,"/rɪˈfrɪdʒəreɪtə(r)/"],["ballot","无记名投票；投票选举",3,1,"/ˈbælət/"],["gravity","重力；引力",3,1,"/ˈgrævəti/"],["distribute","分配",3,1,"/dɪˈstrɪbju:t/"],["discriminate","辨别；歧视",3,1,"/dɪˈskrɪmɪneɪt/"],["disgust","厌恶；使反感",3,1,"/dɪsˈgʌst/"],["disintegrate","使碎裂；使解体",3,1,"/dɪsˈɪntɪgreɪt/"],["distress","悲痛；不幸",3,1,"/dɪˈstres/"],["dispute","争辩；辩论",3,1,"/dɪˈspju:t/"],["dilemma","进退两难的窘境；困境",3,1,"/dɪˈlemə/"],["dioxide","二氧化物",3,1,"/daɪˈɒksaɪd/"],["disobey","不服从",3,1,"/ˌdɪsəˈbeɪ/"],["distinction","差别；优秀",3,1,"/dɪˈstɪŋkʃn/"],["distinguished","卓越的；杰出的",3,1,"/dɪˈstɪŋgwɪʃt/"],["genius","天才；天赋",3,1,"/ˈdʒi:niəs/"],["genuine","真的；真诚的",3,1,"/ˈdʒenjuin/"],["gene","基因",3,1,"/dʒi:n/"],["abolish","废除；废止",3,1,"/əˈbɒlɪʃ/"],["dispatch","派遣",3,1,"/dɪˈspætʃ/"],["cease","停止；停息",3,1,"/si:s/"],["proceed","继续进行；前往",3,1,"/prəˈsi:d/"],["procession","队伍；行列",3,1,"/prəˈseʃn/"],["exceed","超出；超过",3,1,"/ɪkˈsi:d/"],["excess","过量；过度",3,1,"/ɪkˈses/"],["excessive","过分的；过度的",3,1,"/ɪkˈsesɪv/"],["abuse","滥用；虐待",3,1,"/əˈbju:z/"],["absorb","吸收；吸引",3,1,"/əbˈsɔ:b/"],["pioneer","先驱者",3,1,"/ˌpaɪəˈnɪə(r)/"],["marine","海的；海上的",3,1,"/məˈri:n/"],["ideal","理想的；最佳的",3,1,"/aɪˈdi:əl/"],["intimate","亲密的；密友",3,1,"/ˈɪntɪmət/"],["realistic","现实的；切实可行的",3,1,"/ˌri:əˈlɪstɪk/"],["surge","激增；涌动",3,1,"/sɜ:dʒ/"],["reckon","认为；预计",3,1,"/ˈrekən/"],["ozone","臭氧",3,1,"/ˈəʊzəʊn/"],["habitat","栖息地",3,1,"/ˈhæbɪtæt/"],["inhabit","居住于；栖息于",3,1,"/ɪnˈhæbɪt/"],["inhabitant","居民；栖息动物",3,1,"/ɪnˈhæbɪtənt/"],["vertical","垂直的；直立的",3,1,"/ˈvɜ:tɪkl/"],["convert","使转变；使皈依",3,1,"/kənˈvɜ:t/"],["converse","交谈；谈话",3,1,"/kənˈvɜ:s/"],["conversation","非正式的谈话；会话",3,1,"/ˌkɒnvəˈseɪʃn/"],["confine","限制；禁闭",3,1,"/kənˈfaɪn/"],["definite","明确的；确定的",3,1,"/ˈdefɪnət/"],["successive","连续的；相继的",3,1,"/səkˈsesɪv/"],["refine","精炼；提纯",3,1,"/rɪˈfaɪn/"],["refined","精炼的；举止优雅的",3,1,"/rɪˈfaɪnd/"],["municipal","市政的；市的",3,1,"/mju:ˈnɪsɪpl/"],["commune","公社",3,1,"/ˈkɒmju:n/"],["interval","间隔；休息时间",3,1,"/ˈɪntəvl/"],["nuclear","原子核的；核能的",3,1,"/ˈnju:kliə(r)/"],["superficial","表面的；肤浅的",3,1,"/ˌsu:pəˈfɪʃl/"],["supreme","最高的；至高的",3,1,"/su: 'prɪm/"],["superior","较高的；更好的",3,1,"/su:ˈpɪəriə(r)/"],["explode","使爆炸；爆发",3,2,"/ɪkˈspləʊd/"],["intelligence","才智；情报",3,2,"/ɪnˈtelɪdʒəns/"],["interfere","干涉；干扰",3,2,"/ˌɪntəˈfɪə(r)/"],["interior","内部的；内部",3,2,"/ɪnˈtɪəriə(r)/"],["interpret","解释；说明",3,2,"/ɪnˈtɜ:prɪt/"],["enterprise","企业；事业心",3,2,"/ˈentəpraɪz/"],["entrepreneur","企业家",3,2,"/ˌɒntrəprəˈnɜ:(r)/"],["exhausted","筋疲力尽的；用光的",3,2,"/ɪgˈzɔ:stɪd/"],["exaggerate","夸大；夸张",3,2,"/ɪgˈzædʒəreɪt/"],["exclaim","呼喊；惊叫",3,2,"/ɪkˈskleɪm/"],["execute","实施；执行",3,2,"/ɪgˈzekjət/"],["explicit","明确的；清楚的",3,2,"/ɪkˈsplɪsɪt/"],["extinguish","扑灭；熄灭",3,2,"/ɪkˈstɪŋgwɪʃ/"],["exploit","利用；开采",3,2,"/ɪkˈsplɔɪt/"],["exert","运用；发挥",3,2,"/ɪgˈzɜ:t/"],["exhibit","展览；展出",3,2,"/ɪgˈzɪbɪt/"],["reliability","可靠性",3,2,"/rɪˌlaɪə'bɪlətɪ/"],["reliable","可靠的",3,2,"/rɪˈlaɪəbl/"],["stable","稳定的",3,2,"/ˈsteɪbl/"],["fertile","肥沃的；多产的",3,2,"/ˈfɜ:taɪl/"],["fertilizer","肥料",3,2,"/ˈfɜ:təlaɪzə(r)/"],["hostile","敌对的；有敌意的",3,2,"/ˈhɒstaɪl/"],["restrain","约束；管制",3,2,"/rɪˈstreɪn/"],["expert","专家；行家",3,2,"/ˈekspɜ:t/"],["expertise","专门的知识或技能",3,2,"/ˌekspɜ:ˈti:z/"],["prior","先前的；优先的",3,2,"/ˈpraɪə(r)/"],["priority","优先；优先权",3,2,"/praɪˈɒrəti/"],["retail","零售",3,2,"/ˈri:teɪl/"],["refrain","克制",3,2,"/rɪˈfreɪn/"],["renovate","翻新；修复",3,2,"/ˈrenəveɪt/"],["resort","求助；诉诸于",3,2,"/rɪˈzɔ:t/"],["precaution","预防措施",3,2,"/prɪˈkɔ:ʃn/"],["refresh","使恢复；更新",3,2,"/rɪˈfreʃ/"],["retreat","后退；撤退",3,2,"/rɪˈtri:t/"],["revolt","反抗；反叛",3,2,"/rɪˈvəʊlt/"],["speculate","推测；推断",3,2,"/ˈspekjuleɪt/"],["respective","各自的；各个的",3,2,"/rɪˈspektɪv/"],["rebel","反抗；造反",3,2,"/rɪˈbel/"],["corporation","公司；企业",3,2,"/ˌkɔ:pəˈreɪʃn/"],["inspect","检查；视察",3,2,"/ɪnˈspekt/"],["perspective","观点；看法",3,2,"/pəˈspektɪv/"],["prospect","展望；前景",3,2,"/ˈprɒspekt/"],["increasingly","日益增长地；越来越多地",3,2,"/ɪn'kri:sɪŋly/"],["vacuum","真空；真空吸尘器",3,2,"/ˈvækjuəm/"],["vanish","突然不见；消失",3,2,"/ˈvænɪʃ/"],["literal","字面意义的；文字的",3,2,"/ˈlɪtərəl/"],["decent","体面的；得体的",3,2,"/ˈdi:snt/"],["dimension","维度；方面",3,2,"/daɪˈmenʃn/"],["immense","巨大的",3,2,"/ɪ'mens/"],["utility","实用；效用",3,2,"/ju:ˈtɪləti/"],["species","物种",3,2,"/ˈspi:ʃi:z/"],["humble","谦逊的",3,2,"/ˈhʌmbl/"],["equality","相等；等同",3,2,"/iˈkwɒləti/"],["equivalent","等价的；相等的",3,2,"/ɪˈkwɪvələnt/"],["sequence","顺序；次序",3,2,"/ˈsi:kwəns/"],["consequence","结果；后果",3,2,"/ˈkɒnsɪkwəns/"],["consequently","因此；所以",3,2,"/ˈkɒnsɪkwəntly/"],["sympathize","同情；支持",3,2,"/ˈsɪmpəθaɪz/"],["sympathetic","同情的；赞同的",3,2,"/ˌsɪmpəˈθetɪk/"],["passion","激情；热情",3,2,"/ˈpæʃn/"],["passionate","狂热的",3,2,"/ˈpæʃənət/"],["passive","被动的；消极的",3,2,"/ˈpæsɪv/"],["format","形式；版式",3,2,"/ˈfɔ:mæt/"],["inform","通知；了解",3,2,"/ɪnˈfɔ:m/"],["reform","改良；改革",3,2,"/rɪˈfɔ:m/"],["formulate","规划；制定",3,2,"/ˈfɔ:mjuleɪt/"],["federal","联邦的；联盟的",3,2,"/ˈfedərəl/"],["extraordinary","非同寻常的",3,2,"/ɪkˈstrɔ:dnri/"],["margin","边缘；页边的空白",3,2,"/ˈmɑ:dʒɪn/"],["fluctuate","波动；起伏",3,2,"/ˈflʌktʃueɪt/"],["fluid","液体；流动的",3,2,"/ˈflu:ɪd/"],["suspend","推迟；使暂停",3,2,"/səˈspend/"],["contemporary","当代的；同时代的",3,2,"/kənˈtemprəri/"],["terminal","末端的；终点的",3,2,"/ˈtɜ:mɪnl/"],["majority","多数；大多数",3,2,"/məˈdʒɒrəti/"],["collision","碰撞；冲突",3,2,"/kəˈlɪʒn/"],["comprise","包含；包括",3,2,"/kəmˈpraɪz/"],["compromise","妥协；和解",3,2,"/ˈkɒmprəmaɪz/"],["compact","紧凑的；体积小的",3,2,"/kəm'pækt/"],["commence","开始；着手",3,2,"/kəˈmens/"],["comply","服从；顺从",3,2,"/kəmˈplaɪ/"],["contest","竞赛；争取赢得",3,2,"/ˈkɒntest/"],["context","上下文；背景",3,2,"/ˈkɒntekst/"],["condense","使浓缩；简缩",3,2,"/kənˈdens/"],["constitute","组成；构成",3,2,"/ˈkɒnstɪtju:t/"],["convey","表达；传送",3,2,"/kənˈveɪ/"],["convince","使确信；使信服",3,2,"/kənˈvɪns/"],["conflict","冲突；斗争",3,2,"/ˈkɒnflɪkt/"],["consolidate","使巩固；使强化",3,2,"/kənˈsɒlɪdeɪt/"],["coherence","一致；连贯性",3,2,"/kəʊˈhɪərəns/"],["coherent","合乎逻辑的；有条理的",3,2,"/kəʊˈhɪərənt/"],["conscience","良心；道德心",3,2,"/ˈkɒnʃəns/"],["compulsory","强制性的；必修的",3,2,"/kəmˈpʌlsəri/"],["expel","开除；驱逐出境",3,2,"/ɪkˈspel/"],["consult","咨询；请教",3,2,"/kənˈsʌlt/"],["combat","搏斗；战斗",3,2,"/ˈkɒmbæt/"],["compress","压缩；精简",3,2,"/kəmˈpres/"],["section","部门；部分",3,2,"/ˈsekʃn/"],["liberate","解放；释放",3,2,"/ˈlɪbəreɪt/"],["liberty","自由",3,2,"/ˈlɪbəti/"],["deliver","递送；发表",3,2,"/dɪˈlɪvə(r)/"],["contradict","反驳；与矛盾",3,2,"/ˌkɒntrəˈdɪkt/"],["contrast","对比；对照",3,2,"/'kontra:st/"],["controversy","争论；辩论",3,2,"/ˈkɒntrəvɜ:si/"],["reproduce","繁殖；生殖",3,2,"/ˌri:prəˈdju:s/"],["transmission","传递；传播",3,2,"/trænsˈmɪʃn/"],["commission","委员会；佣金",3,2,"/kəˈmɪʃn/"],["omit","省略；删掉",3,2,"/əˈmɪt/"],["dismiss","解雇；遣散",3,2,"/dɪsˈmɪs/"],["committee","委员会；全体委员",3,2,"/kəˈmɪti/"],["settlement","和解；偿清",3,2,"/ˈsetlmənt/"],["supplement","补充；增补",3,2,"/ˈsʌplɪmənt/"],["installment","分期付款",3,2,"/ɪn'stɔ:lmənt/"],["drainage","排水；排水系统",3,2,"/ˈdreɪnɪdʒ/"],["beverage","饮料",3,2,"/ˈbevərɪdʒ/"],["monetary","货币的；金融的",3,2,"/ˈmʌnɪtri/"],["voluntary","自愿的；志愿的",3,2,"/'vɒlənt(ə)ri/"],["acute","十分严重的；急性的",3,2,"/əˈkju:t/"],["hospitable","好客的；适宜的",3,2,"/hɒˈspɪtəbl/"],["injection","注射；注入",3,2,"/ɪnˈdʒekʃn/"],["reject","拒绝；去弃",3,2,"/rɪˈdʒekt/"],["catalogue","亦作；目录",3,2,"/kætəlɔ:g/"],["sponsor","赞助商；赞助",3,2,"/ˈspɒnsə(r)/"],["correspond","相符合；一致",3,2,"/ˌkɒrəˈspɒnd/"],["decade","十年",3,2,"/ˈdekeɪd/"],["aggressive","有进取心的；挑峰的",3,2,"/əˈgresɪv/"],["congress","代表大会；国会",3,2,"/ˈkɒŋgres/"],["resign","辞职",3,2,"/rɪˈzaɪn/"],["mount","登上；增加",3,2,"/maʊnt/"],["sacrifice","牺牲；祭献",3,2,"/ˈsækrɪfaɪs/"],["accord","符合；配合",3,2,"/əˈkɔ:d/"],["accordance","一致；按照",3,2,"/əˈkɔ:dns/"],["accordingly","相应地；照着",3,2,"/əˈkɔ:dɪŋli/"],["enthusiasm","热情",3,2,"/ɪnˈθju:ziæzəm/"],["enthusiastic","热情的",3,2,"/ɪnˌθju:ziˈæstɪk/"],["logic","逻辑",3,2,"/ˈlɒdʒɪk/"],["logical","符合逻辑的；符合情理的",3,2,"/ˈlɒdʒɪkl/"],["embrace","拥抱；包括",3,2,"/ɪmˈbreɪs/"],["emphasize","强调；着重",3,2,"/ˈemfəsaɪz/"],["endure","忍受；容忍",3,2,"/ɪnˈdjʊə(r)/"],["enforce","强制实施；强制执行",3,2,"/ɪnˈfɔ:s/"],["entitle","给权利；有资格",3,2,"/ɪnˈtaɪtl/"],["envy","嫉妒；羡慕",3,2,"/ˈenvi/"],["entry","入口处；登记",3,2,"/ˈentri/"],["enlighten","启发；启迪",3,2,"/ɪnˈlaɪtn/"],["feasible","可行的",3,2,"/ˈfi:zəbl/"],["tangible","有形的；实际的",3,2,"/ˈtændʒəbl/"],["intangible","无形的；难以形容的",3,2,"/ɪnˈtændʒəbl/"],["administer","管理；执行",3,2,"/ədˈmɪnɪstə(r)/"],["accumulate","积累；积攒",3,2,"/əˈkju:mjəleɪt/"],["acquaint","使熟悉；使了解",3,2,"/əˈkweɪnt/"],["appetite","食欲；胃口",3,2,"/ˈæpɪtaɪt/"],["approximate","近似的",3,2,"/əˈprɒksɪmət/"],["attribute","把归因于；属性",3,2,"/əˈtrɪbju:t/"],["arrest","逮捕",3,2,"/əˈrest/"],["annoy","使恼怒；使生气",3,2,"/əˈnɔɪ/"],["asset","资产；有用的人或物",3,2,"/ˈæset/"],["evident","明显的；显著的",3,2,"/ˈevɪdənt/"],["evidence","证据；证明",3,2,"/ˈevɪdəns/"],["visible","可见的",3,2,"/ˈvɪzəbl/"],["vision","视力；视野",3,2,"/ˈvɪʒn/"],["devise","发明；设计",3,2,"/dɪˈvaɪz/"],["summit","最高点；首脑会议",3,2,"/ˈsʌmɪt/"],["democracy","民主；民主政体",3,2,"/dɪˈmɒkrəsi/"],["democratic","民主的",3,2,"/ˌdeməˈkrætɪk/"],["ultimate","最后的；最终的",3,2,"/ˈʌltɪmət/"],["frontier","边境；边疆",3,2,"/frʌntɪə(r)/"],["confront","使面对；对抗",3,2,"/kənˈfrʌnt/"],["withdraw","撤回；退出",3,2,"/wɪðˈdrɔ:/"],["withstand","抵抗；承受",3,2,"/wɪðˈstænd/"],["evolution","进化；演化",3,2,"/ˌi:vəˈlu:ʃn/"],["volume","卷；册",3,2,"/ˈvɒlju:m/"],["revolution","革命；旋转",3,2,"/ˌrevəˈlu:ʃn/"],["circumstance","条件；环境",3,2,"/ˈsɜ:kəmstəns/"],["opponent","对手；敌手",3,2,"/əˈpəʊnənt/"],["oppose","反对；反抗",3,2,"/əˈpəʊz/"],["synthetic","综合的；合成的",3,2,"/sɪnˈθetɪk/"],["symptom","症状；征兆",3,2,"/ˈsɪmptəm/"],["resemble","像；类似",3,2,"/rɪˈzembl/"],["assemble","集合；召集",3,2,"/əˈsembl/"],["capacity","容量；能力",3,2,"/kəˈpæsəti/"],["static","静止的；静态的",3,2,"/ˈstætɪk/"],["status","地位；身份",3,2,"/ˈsteɪtəs/"],["stadium","体育场；运动场",3,2,"/ˈsteɪdiəm/"],["statistic","统计数据；统计学",3,2,"/stəˈtɪstɪk/"],["instance","例子；实例",3,2,"/ˈɪnstəns/"],["insist","坚持；坚持要求",3,2,"/ɪnˈsɪst/"],["consist","由组成",3,2,"/kənˈsɪst/"],["resist","抵抗；反抗",3,2,"/rɪˈzɪst/"],["resistance","反对；抵抗",3,2,"/rɪˈzɪstəns/"],["resistant","抵抗的；抗的",3,2,"/rɪˈzɪstənt/"],["surrounding","周围的",3,2,"/səˈraʊndɪŋ/"],["calculating","精明的；有心计的",3,2,"/ˈkælkjuleɪtɪŋ/"],["imposing","令人印象深刻的；壮观的",3,2,"/ɪmˈpəʊzɪŋ/"],["regarding","关于",3,2,"/rɪˈgɑ:dɪŋ/"],["sophisticated","久经世故的；高级的",3,2,"/səˈfɪstɪkeɪtɪd/"],["sticky","黏性的；棘手的",3,2,"/ˈstɪki/"],["guilty","有罪的；内疚的",3,2,"/ˈgɪlti/"],["greedy","贪婪的；贪吃的",3,2,"/ˈgri:di/"],["rational","合理的；理性的",3,2,"/ˈræʃnəl/"],["irrational","不合理的",3,2,"/ɪˈræʃənl/"],["faulty","有错误的；有缺点的",4,1,"/ˈfɔ:lti/"],["slippery","滑的；油滑的",4,1,"/ˈslɪpəri/"],["dictation","听写；口述",4,1,"/dɪkˈteɪʃn/"],["predict","预测；预言",4,1,"/prɪˈdɪkt/"],["initiate","开始；发起",4,1,"/ɪˈnɪʃieɪt/"],["initial","最初的；开始的",4,1,"/ɪˈnɪʃl/"],["initiative","倡议；自发性",4,1,"/ɪˈnɪʃətɪv/"],["ambition","野心；志向",4,1,"/æmˈbɪʃn/"],["veteran","老兵；老手",4,1,"/ˈvetərən/"],["fate","命运",4,1,"/feɪt/"],["fatal","致命的；灾难性的",4,1,"/ˈfeɪtl/"],["flame","火焰；热情",4,1,"/fleɪm/"],["foundation","基础；地基",4,1,"/faʊnˈdeɪʃn/"],["underline","强调；在下划线",4,1,"/ˌʌndəˈlaɪn/"],["undertake","承担；从事",4,1,"/ˌʌndəˈteɪk/"],["jury","陪审团；评委会",4,1,"/ˈdʒʊəri/"],["injure","伤害；损害",4,1,"/ˈɪndʒə(r)/"],["acid","酸的；酸性的",4,1,"/ˈæsɪd/"],["splendid","辉煌的；极佳的",4,1,"/ˈsplendɪd/"],["compatible","兼容的；和睦共处的",4,1,"/kəmˈpætəbl/"],["neutral","中立的；中性的",4,1,"/ˈnju:trəl/"],["arrival","抵达；到来",4,1,"/əˈraɪvl/"],["proof","证明；防的",4,1,"/pru:f/"],["waterproof","防水的",4,1,"/ˈwɔ:təpru:f/"],["resolution","决议；决心",4,1,"/ˌrezəˈlu:ʃn/"],["temptation","诱惑；引诱",4,1,"/tempˈteɪʃn/"],["vocation","职业；行业",4,1,"/vəʊˈkeɪʃn/"],["cooperation","合作；协助",4,1,"/kəʊˌɒpəˈreɪʃn/"],["frustration","挫折；失败",4,1,"/frʌˈstreɪʃn/"],["invasion","入侵；侵略",4,1,"/ɪnˈveɪʒn/"],["cohesion","结合；凝聚性",4,1,"/kəʊˈhi:ʒn/"],["convention","习俗；惯例",4,1,"/kənˈvenʃn/"],["constitution","宪法；章程",4,1,"/ˌkɒnstɪˈtju:ʃn/"],["consumption","消耗；消费",4,1,"/kənˈsʌmpʃn/"],["combination","组合；联合",4,1,"/ˌkɒmbɪˈneɪʃn/"],["substitute","代替人；替代品",4,1,"/ˈsʌbstɪtju:t/"],["substance","物质；实质",4,1,"/ˈsʌbstəns/"],["subject","主题；学科",4,1,"/ˈsʌbdʒɪkt/"],["lessen","减少；减轻",4,1,"/ˈlesn/"],["broaden","使变宽；使扩大",4,1,"/ˈbrɔ:dn/"],["maiden","少女；姑娘",4,1,"/ˈmeɪdn/"],["submarine","水下的；海底的",4,1,"/ˌsʌbməˈri:n/"],["submerge","淹没；潜入水中",4,1,"/səbˈmɜ:dʒ/"],["conquer","征服；克服",4,1,"/ˈkɒŋkə(r)/"],["conquest","征服；克服",4,1,"/ˈkɒŋkwest/"],["fasten","系牢；扎牢",4,1,"/ˈfɑ:sn/"],["enquire","亦作；询问",4,1,"/ɪnˈkwaɪə(r)/"],["enquiry","亦作；询问",4,1,"/ɪn'kwaɪərɪ/"],["essence","本质；实质",4,1,"/ˈesns/"],["permanent","永久的；长久的",4,1,"/ˈpɜ:mənənt/"],["persist","坚持；执意",4,1,"/pəˈsɪst/"],["persuade","劝说；说服",4,1,"/pəˈsweɪd/"],["persevere","坚持",4,1,"/ˌpɜ:sɪˈvɪə(r)/"],["perseverance","毅力；韧性",4,1,"/ˌpɜ:sɪˈvɪərəns/"],["preserve","保护；维持",4,1,"/prɪˈzɜ:v/"],["reserve","预定；保留",4,1,"/rɪˈzɜ:v/"],["deserve","值得；应受",4,1,"/dɪˈzɜ:v/"],["conserve","节约；保护",4,1,"/kənˈsɜ:v/"],["conservative","保守的；保守的人",4,1,"/kənˈsɜ:vətɪv/"],["mislead","误导",4,1,"/ˌmɪsˈli:d/"],["criticism","批评；评论",4,1,"/ˈkrɪtɪsɪzəm/"],["critical","批判的；极其重要的",4,1,"/ˈkrɪtɪkl/"],["criterion","复数；标准",4,1,"/kraɪˈtɪəriən/"],["casual","漫不经心的；非正式的",4,1,"/ˈkæʒuəl/"],["dissolve","使溶解；解除",4,1,"/dɪˈzɒlv/"],["awesome","令人惊叹的；很好的",4,1,"/ˈɔ:səm/"],["moderate","适中的；温和的",4,1,"/ˈmɒdərət/"],["accommodate","提供住宿；容纳",4,1,"/əˈkɒmədeɪt/"],["accommodation","住处；住宿",4,1,"/əˌkɒməˈdeɪʃn/"],["miracle","奇迹",4,1,"/ˈmɪrəkl/"],["marvel","奇迹；感到惊叹",4,1,"/ˈmɑ:vl/"],["sew","缝制；缝纫",4,1,"/səʊ/"],["pilot","飞行员；驾驶",4,1,"/ˈpaɪlət/"],["label","标签；标记",4,1,"/ˈleɪbl/"],["pitch","球场；音调",4,1,"/pɪtʃ/"],["tame","驯服的；温顺的",4,1,"/teɪm/"],["pray","祈求；祈祷",4,1,"/preɪ/"],["claim","要求；索取",4,1,"/kleɪm/"],["digest","消化；领会",4,1,"/daɪˈdʒest/"],["slender","纤细的；苗条的",4,1,"/ˈslendə(r)/"],["grand","宏伟的；盛大的",4,1,"/grænd/"],["chief","主要的；首席的",4,1,"/tʃi:f/"],["ceremony","典礼；仪式",4,1,"/ˈserəməni/"],["patch","补丁；眼罩",4,1,"/pætʃ/"],["steer","驾驶；行驶",4,1,"/stɪə(r)/"],["damp","潮湿的；微湿的",4,1,"/dæmp/"],["creep","爬行；潜入",4,1,"/kri:p/"],["scratch","搔；抓",4,1,"/skrætʃ/"],["rent","租用；租金",4,1,"/rent/"],["stir","搅拌；搅和",4,1,"/stɜ: (r)/"],["blank","空白的；空白",4,1,"/blæŋk/"],["whisper","私语；谣传",4,1,"/ˈwɪspə(r)/"],["spill","使溢出；蜂拥而出",4,1,"/spɪl/"],["float","浮动；漂浮",4,1,"/fləʊt/"],["plunge","暴跌；猛降",4,1,"/plʌndʒ/"],["glimpse","瞥见；一瞥",4,1,"/glɪmps/"],["pack","将打包；商品的纸包",4,1,"/pæk/"],["court","法庭；球场",4,1,"/kɔ:t/"],["pierce","刺穿；穿透",4,1,"/pɪəs/"],["thorough","彻底的；全面的",4,1,"/ˈθʌrə/"],["trail","痕迹；小径",4,1,"/treɪl/"],["recognition","认出；承认",4,1,"/ˌrekəgˈnɪʃn/"],["loyal","忠诚的；忠心的",4,1,"/ˈlɔɪəl/"],["loyalty","忠诚；忠实",4,1,"/ˈlɔɪəlti/"],["dizzy","头晕目眩的；眩晕的",4,1,"/ˈdɪzi/"],["sincere","真诚的；诚挚的",4,1,"/sɪnˈsɪə(r)/"],["sincerely","真诚地；诚实地",4,1,"/sɪnˈsɪəli/"],["famine","饥荒",4,1,"/ˈfæmɪn/"],["choke","窒息；阻塞",4,1,"/tʃəʊk/"],["mineral","矿物；矿物质",4,1,"/ˈmɪnərəl/"],["favor","帮助；赞同",4,1,"/feɪvə/"],["echo","回声；反响",4,1,"/ˈekəʊ/"],["stretch","伸展；张开",4,1,"/stretʃ/"],["glance","一瞥；瞥一眼",4,1,"/glɑ:ns/"],["pattern","模式；方式",4,1,"/ˈpætn/"],["poem","诗",4,1,"/ˈpəʊɪm/"],["poetry","诗集；诗歌",4,1,"/ˈpəʊətri/"],["poet","诗人",4,1,"/ˈpəʊɪt/"],["nuisance","讨厌的人或行为；麻烦事",4,1,"/ˈnju:sns/"],["fancy","幻想；想象力",4,1,"/ˈfænsi/"],["layout","布局；安排",4,1,"/ˈleɪaʊt/"],["shiver","颤抖；哆嗦",4,1,"/ˈʃɪvə(r)/"],["board","木板；董事会",4,1,"/[hɔ:d/"],["switch","开关；转换",4,1,"/swɪtʃ/"],["formula","公式；方程式",4,1,"/ˈfɔ:mjələ/"],["world-wide","遍及全世界的",4,1,"/wɜ:ldw'aɪd/"],["queue","队列；排队",4,1,"/kju:/"],["string","线；绳",4,1,"/strɪŋ/"],["fuel","燃料；加油",4,1,"/ˈfju:əl/"],["steel","钢铁；钢",4,1,"/sti:l/"],["melt","使融化；使熔化",4,1,"/melt/"],["cope","应付；处理",4,1,"/kəʊp/"],["tidy","整洁的；整齐的",4,1,"/ˈtaɪdi/"],["balance","平衡；余额",4,1,"/ˈbæləns/"],["vast","巨大的；大量的",4,1,"/vɑ:st/"],["scatter","撒播；撒",4,1,"/ˈskætə(r)/"],["tense","紧张的；紧绷的",4,1,"/tens/"],["tension","紧张；拉近",4,1,"/ˈtenʃn/"],["intense","强烈的；剧烈的",4,1,"/ɪnˈtens/"],["intensive","加强的；密集的",4,1,"/ɪnˈtensɪv/"],["craft","工艺；手艺",4,1,"/krɑ:ft/"],["dash","猛冲；使破灭",4,1,"/dæʃ/"],["harsh","严厉的；恶劣的",4,1,"/hɑ:ʃ/"],["hollow","空的；中空的",4,1,"/ˈhɒləʊ/"],["strategy","战略；策略",4,1,"/ˈstrætədʒi/"],["coarse","粗的；粗糙的",4,1,"/kɔ:s/"],["deficit","赤字",4,1,"/ˈdefɪsɪt/"],["soak","浸泡",4,1,"/səʊk/"],["dump","垃圾场；倾倒",4,1,"/dʌmp/"],["flesh","肉；皮肤",4,1,"/fleʃ］n. 肉；皮肤；果肉\n- 28. bound [baʊnd/"],["bound","可能会的；有义务的",4,1,"/baʊnd/"],["elite","社会精英",4,1,"/eɪˈli:t/"],["sorrow","悲伤；悲痛",4,1,"/ˈsɒrəʊ/"],["sorrowful","悲伤的",4,1,"/ˈsɒrəʊfl/"],["split","分裂；分开",4,1,"/splɪt/"],["foster","促进；助长",4,1,"/ˈfɒstə(r)/"],["hazardous","危险的；有害的",4,1,"/ˈhæzədəs/"],["severe","严重的；严厉的",4,1,"/sɪˈvɪə(r)/"],["trap","陷阱；圈套",4,1,"/træp/"],["agriculture","农业",4,1,"/ˈægrɪkʌltʃə(r)/"],["sway","摇动；影响",4,1,"/sweɪ/"],["ripe","熟的；时机成熟的",4,1,"/raɪp/"],["wander","徘徊；漫步",4,1,"/ˈwɒndə(r)/"],["cast","投；扔",4,1,"/kɑ:st/"],["diagnosis","诊断；判断",4,1,"/ˌdaɪəgˈnəʊsɪs/"],["compose","组成；创作",4,1,"/kəmˈpəʊz/"],["composition","构成；作品",4,1,"/ˌkɒmpəˈzɪʃn/"],["component","成分；部件",4,1,"/kəmˈpəʊnənt/"],["compound","复合物；复合的",4,1,"/ˈkɒmpaʊnd/"],["dispose","布置；安排",4,1,"/dɪˈspəʊz/"],["luxurious","奢侈的；豪华的",4,1,"/lʌgˈʒʊəriəs/"],["discipline","纪律；训练",4,1,"/ˈdɪsəplɪn/"],["filter","过滤；过滤器",4,1,"/ˈfɪltə(r)/"],["blast","爆炸；突如其来的强劲气流",4,1,"/blɑ:st/"],["postpone","延迟；延期",4,1,"/pəˈspəʊn/"],["delay","延迟；延期",4,1,"/dɪˈleɪ/"],["identical","相同的",4,1,"/aɪˈdentɪkl/"],["transfer","转移；搬迁",4,1,"/trænsˈfɜ:(r)/"],["transmit","传输；输送",4,1,"/trænsˈmɪt/"],["transit","运输；通过",4,1,"/'trænsɪt/"],["transition","过渡；转变",4,1,"/trænˈzɪʃn/"],["transaction","交易；办理",4,1,"/trænˈzækʃn/"],["transparent","透明的；显而易见的",4,1,"/trænsˈpærənt/"],["clarify","使清楚；澄清",4,1,"/ˈklærəfaɪ/"],["classify","分类；归类",4,1,"/ˈklæsɪfaɪ/"],["modify","被修饰；修改",4,1,"/ˈmɒdɪfaɪ/"],["specify","具体说明；详述",4,1,"/ˈspesɪfaɪ/"],["verify","核实；查证",4,1,"/ˈverɪfaɪ/"],["crucial","关键性的；极其重要的",4,1,"/ˈkru:ʃl/"],["currency","货币；流通",4,1,"/ˈkʌrənsi/"],["curriculum","课程",4,1,"/kəˈrɪkjələm/"],["technique","技巧；技能",4,1,"/tekˈni:k/"],["accurate","精确的；准确的",4,1,"/ˈækjərət/"],["overcome","战胜；克服",4,1,"/ˌəʊvəˈkʌm/"],["overlook","忽视；检查",4,1,"/ˌəʊvəˈlʊk/"],["incentive","动机；刺激",4,1,"/ɪnˈsentɪv/"],["liable","有责任的；有倾向的",4,1,"/ˈlaɪəbl/"],["considerable","相当大或多的",4,1,"/kənˈsɪdərəbl/"],["applicable","适当的；可应用的",4,1,"/əˈplɪkəbl/"],["remarkable","卓越的；值得注意的",4,1,"/rɪˈmɑ:kəbl/"],["remark","评论",4,1,"/rɪˈmɑ:k/"],["invaluable","非常宝贵的；无价的",4,1,"/ɪnˈvæljuəbl/"],["indispensable","不可缺少的",4,2,"/ˌɪndɪˈspensəbl/"],["virtually","实质上；事实上",4,2,"/ˈvɜ:tʃuəli/"],["emergence","出现；发生",4,2,"/ɪ'mɜ:dʒəns/"],["emit","发出；射出",4,2,"/iˈmɪt/"],["emission","发射；喷射",4,2,"/iˈmɪʃn/"],["evaporate","失踪；消失",4,2,"/ɪˈvæpəreɪt/"],["erect","建立；竖立",4,2,"/ɪˈrekt/"],["evolve","发展；进化",4,2,"/iˈvɒlv/"],["ratio","比；比率",4,2,"/ˈreɪʃiəʊ/"],["manner","方式；举止",4,2,"/ˈmænə(r)/"],["manipulate","操作；操纵",4,2,"/məˈnɪpjuleɪt/"],["comprehend","理解",4,2,"/ˌkɒmprɪˈhend/"],["comprehension","理解",4,2,"/ˌkɒmprɪˈhenʃn/"],["comprehensive","广泛的；综合的",4,2,"/ˌkɒmprɪˈhensɪv/"],["urban","都市的",4,2,"/'ɜːb(ə)n/"],["rural","乡下的；农村的",4,2,"/ˈrʊərəl/"],["awkward","尴尬的；笨拙的",4,2,"/ˈɔ:kwəd/"],["commerce","商业；商务",4,2,"/ˈkɒmɜ:s/"],["origin","起源；开端",4,2,"/ˈɒrɪdʒɪn/"],["original","原来的；首创的",4,2,"/əˈrɪdʒənl/"],["oriental","东方的；东方人的",4,2,"/ˌɔ:riˈentl/"],["dominate","支配；占有优势",4,2,"/ˈdɒmɪneɪt/"],["dominant","占优势的；统治的",4,2,"/ˈdɒmɪnənt/"],["defect","瑕疵；缺点",4,2,"/ˈdi:fekt/"],["deficient","不足的；有缺陷的",4,2,"/dɪˈfɪʃnt/"],["possess","拥有；掌握",4,2,"/pəˈzes/"],["possession","拥有；财产",4,2,"/pəˈzeʃn/"],["settle","解决；安排",4,2,"/ˈsetl/"],["reside","居住在",4,2,"/rɪˈzaɪd/"],["assess","评定；估价",4,2,"/əˈses/"],["constant","不断的；恒定的",4,2,"/ˈkɒnstənt/"],["urgent","急迫的；紧急的",4,2,"/ˈɜ:dʒənt/"],["innocent","无辜的；无知的",4,2,"/ˈɪnəsnt/"],["rotate","旋转；轮流",4,2,"/rəʊˈteɪt/"],["automate","自动化",4,2,"/ˈɔ:təmeɪt/"],["motivation","动机；动力",4,2,"/ˌməʊtɪ'veɪʃn/"],["merit","优势；优点",4,2,"/ˈmerɪt/"],["remote","遥远的；偏僻的",4,2,"/rɪˈməʊt/"],["accustom","使习惯；使适应",4,2,"/əˈkʌstəm/"],["variable","变量；多变的",4,2,"/ˈveəriəbl/"],["maintain","维持；维修",4,2,"/meɪnˈteɪn/"],["retain","保持；保留",4,2,"/rɪˈteɪn/"],["attain","达到；获得",4,2,"/əˈteɪn/"],["contain","包含；容纳",4,2,"/kənˈteɪn/"],["continent","大陆；洲",4,2,"/ˈkɒntɪnənt/"],["allege","断言；宣称",4,2,"/əˈledʒ/"],["alleged","声称的；被断言的",4,2,"/ə'ledʒd/"],["trigger","扳机；引发",4,2,"/ˈtrɪgə(r)/"],["ban","禁止",4,2,"/bæn/"],["cater","提供饮食及服务；迎合",4,2,"/ˈkeɪtə(r)/"],["curb","抑制；控制",4,2,"/kɜ:b/"],["therapy","治疗；疗法",4,2,"/ˈθerəpi/"],["tackle","处理；应付",4,2,"/ˈtækl/"],["element","元素；要素",4,2,"/ˈelɪmənt/"],["mend","修理；修补",4,2,"/mend/"],["coincidence","巧合",4,2,"/kəʊˈɪnsɪdəns/"],["trace","痕迹；追踪",4,2,"/treɪs/"],["issue","争论的问题；公布",4,2,"/ˈɪʃu:/"],["swallow","燕子；吞下",4,2,"/ˈswɒləʊ/"],["hatred","仇恨；憎恨",4,2,"/ˈheɪtrɪd/"],["undermine","逐渐削弱；破坏",4,2,"/ˌʌndəˈmaɪn/"],["highlight","强调；彰显",4,2,"/ˈhaɪlaɪt/"],["feedback","反馈",4,2,"/ˈfi:dbæk/"],["framework","框架；结构",4,2,"/ˈfreɪmwɜ:k/"],["fulfill","履行；满足",4,2,"/fʊl'fɪl/"],["headline","标题；新闻提要",4,2,"/ˈhedlaɪn/"],["headquarters","司令部；总部",4,2,"/ˌhedˈkwɔ:təz/"],["copyright","版权；著作权",4,2,"/ˈkɒpiraɪt/"],["counterpart","职位或作用相当的人；对应的事物",4,2,"/ˈkaʊntəpɑ:t/"],["harness","利用；控制",4,2,"/ˈhɑ:nɪs/"],["wreck","失事；残骸",4,2,"/rek/"],["equip","装备；配备",4,2,"/ɪˈkwɪp/"],["draft","草稿；草案",4,2,"/drɑ:ft/"],["masterpiece","杰作；代表作",4,2,"/ˈmɑ:stəpi:s/"],["haste","急速；急忙",4,2,"/heɪst/"],["mercy","仁慈；慈悲",4,2,"/ˈmɜ:si/"],["mercifully","不幸中幸运地",4,2,"/ˈmɜ:sɪfəli/"],["item","条款；一条",4,2,"/ˈaɪtəm/"],["guideline","指导方针；指南",4,2,"/ˈgaɪdlaɪn/"],["strike","撞击；罢工",4,2,"/straɪk/"],["strive","努力；奋斗",4,2,"/straɪv/"],["crude","天然的；粗略的",4,2,"/kru:d/"],["rouse","激起；使振奋",4,2,"/raʊz/"],["chill","使变冷；使感到害怕",4,2,"/tʃɪl/"],["rear","后部；背面",4,2,"/rɪə(r)/"],["horizontal","水平的",4,2,"/ˌhɒrɪˈzɒntl/"],["sting","刺；刺痛",4,2,"/stɪŋ/"],["fade","使褪色；淡出",4,2,"/feɪd/"],["rival","对手；竞争者",4,2,"/ˈraɪvl/"],["fierce","凶猛的；猛烈的",4,2,"/fɪəs/"],["dull","呆滞的；迟钝的",4,2,"/dʌl/"],["swell","肿胀",4,2,"/swel/"],["weave","编织",4,2,"/wi:v/"],["mature","成熟的；成熟",4,2,"/məˈtʃʊə(r)/"],["bold","大胆的；英勇的",4,2,"/bəʊld/"],["slide","滑动；下滑",4,2,"/slaɪd/"],["render","提供；翻译",4,2,"/ˈrendə(r)/"],["earnest","认真的；真诚的",4,2,"/ˈɜ:nɪst/"],["ease","容易；安逸",4,2,"/i:z/"],["somehow","由于某种原因；不知怎么地",4,2,"/ˈsʌmhaʊ/"],["banknote","钞票；纸币",4,2,"/ˈbæŋknəʊt/"],["vain","徒劳的；自负的",4,2,"/veɪn/"],["well-off","富裕的",4,2,"/wel'ɔ:f/"],["spoil","破坏；溺爱",4,2,"/spɔɪl/"],["idle","空闲的；闲散的",4,2,"/ˈaɪdl/"],["realm","领域；范围",4,2,"/relm/"],["stuff","东西；材料",4,2,"/stʌf/"],["swing","摇摆；转向",4,2,"/swɪŋ/"],["crack","裂缝；缝隙",4,2,"/kræk/"],["virtue","美德；德行",4,2,"/ˈvɜ:tʃu:/"],["gap","缺口；差距",4,2,"/gæp/"],["brilliant","明亮的",4,2,"/ˈbrɪliənt/"],["gross","总的；粗鲁的",4,2,"/grəʊs/"],["crush","压碎；压坏",4,2,"/krʌʃ/"],["forthcoming","即将发生的",4,2,"/ˌfɔ:θˈkʌmɪŋ/"],["triumph","胜利；成功",4,2,"/ˈtraɪʌmf/"],["old-fashioned","陈旧的；过时的",4,2,"/ˈəuldˈfæʃənd/"],["durable","耐用的；持久的",4,2,"/ˈdjʊərəbl/"],["regret","后悔；对感到遗憾",4,2,"/rɪˈgret/"],["blind","盲的；瞎的",4,2,"/blaɪnd/"],["relation","关系；联系",4,2,"/rɪˈleɪʃn/"],["burst","使爆裂；猛冲",4,2,"/bɜ:st/"],["scream","尖叫；高声喊",4,2,"/skri:m/"],["bright","明亮的；聪明的",4,2,"/braɪt/"],["rough","粗糙的；粗略的",4,2,"/rʌf/"],["drought","干旱；旱灾",4,2,"/draʊt/"],["secretary","秘书；干事",4,2,"/ˈsekrətri/"],["edge","边缘；优势",4,2,"/edʒ/"],["bench","长凳；条凳",4,2,"/bentʃ/"],["wine","酒；葡萄酒",4,2,"/waɪn/"],["basin","盆；洗脸盆",4,2,"/ˈbeɪsn/"],["wheel","轮；车轮",4,2,"/wi:l/"],["wound","身体或心灵上的伤；伤口",4,2,"/wu:nd/"],["valley","流域；山谷",4,2,"/ˈvæli/"],["sink","使下沉；水池",4,2,"/sɪŋk/"],["area","区域；地区",4,2,"/ˈeəriə/"],["type","类型；典型",4,2,"/taɪp/"],["soil","土壤；土地",4,2,"/sɔɪl/"],["south","南方；南部",4,2,"/saʊθ/"],["southwest","西南方；西南的",4,2,"/ˌsaʊθ'west/"],["southern","南的；南方的",4,2,"/ˈsʌðən/"],["southeast","东南；东南地区",4,2,"/ˌsaʊθ'i:st/"],["prisoner","囚犯",4,2,"/ˈprɪznə(r)/"],["wedding","婚礼",4,2,"/ˈwedɪŋ/"],["tip","尖端；末端",4,2,"/tɪp/"],["ordinary","平常的；平凡的",4,2,"/ˈɔ:dnri/"],["coal","煤；煤块",4,2,"/kəʊl/"],["period","阶段；时期",4,2,"/ˈpɪəriəd/"],["wheat","小麦",4,2,"/wi:t/"],["century","世纪；百年",4,2,"/ˈsentʃəri/"],["dawn","黎明；拂晓",4,2,"/dɔ:n/"],["republic","共和国；共和政体",4,2,"/rɪˈpʌblɪk/"],["dove","鸽子；温和派人物",4,2,"/dʌv/"],["gas","煤气；气体",4,2,"/gæs/"],["dust","灰尘；尘土",4,2,"/dʌst/"],["block","大块；街区",4,2,"/blɒk/"],["crop","庄稼；作物",4,2,"/krɒp/"],["downstairs","在楼下；往楼下",4,2,"/ˌdaʊnˈsteəz/"],["ahead","在前；向前",4,2,"/əˈhed/"],["devil","魔鬼；撒旦",4,2,"/'devl/"],["gossip","流言蜚语；闲聊",4,2,"/ˈgɒsɪp/"],["forest","森林；森林地带",4,2,"/ˈfɒrɪst/"],["among","在中间；之一",4,2,"/əˈmʌŋ/"],["fork","餐叉；叉",4,2,"/fɔ:k/"],["cave","山洞；洞穴",4,2,"/keɪv/"],["chimney","烟囱；裂缝",4,2,"/ˈtʃɪmni/"],["north","北；北方",4,2,"/nɔ:θ/"],["northern","北方的；北部的",4,2,"/ˈnɔ:ðən/"],["northwest","西北；位于西北的",4,2,"/'nɔ:θ'west/"],["northeast","东北；位于东北的",4,2,"/'nɔ:θ'i:st/"],["honest","诚实的；正直的",4,2,"/ˈɒnɪst/"],["equipment","装备；设备",4,2,"/ɪˈkwɪpmənt/"],["scold","训斥；责骂",4,2,"/skəʊld/"],["geography","地理；地理学",4,2,"/dʒiˈɒgrəfi/"],["further","更远地；此外",4,2,"/ˈfɜ:ðə(r)/"],["remove","以移开；搬走",4,2,"/rɪˈmu:v/"],["mouse","老鼠；耗子",4,2,"/maʊs/"],["pale","苍白的；浅色的",4,2,"/peɪl/"],["native","本地的；土著的",4,2,"/ˈneɪtɪv/"],["cage","笼；鸟笼",4,2,"/keɪdʒ/"],["peasant","农民",4,2,"/ˈpeznt/"],["theory","理论；原理",4,2,"/ˈθɪəri/"],["medal","奖章；勋章",4,2,"/ˈmedl/"],["tin","锡；罐",4,2,"/tɪn/"],["shore","岸；滨",4,2,"/ʃɔ:(r)/"],["anyhow","尽管如此；随便地",4,2,"/ˈenihaʊ/"],["anyone","任何人",4,2,"/ˈeniwʌn/"],["anybody","任何人",4,2,"/ˈenibɒdi/"],["anything","任何事物",4,2,"/ˈeniθɪŋ/"],["anywhere","无论何处；在任何地方",4,2,"/ˈeniweə(r)/"],["strength","力量；毅力实力",4,2,"/streŋθ/"],["wise","明智的；充满智慧的",4,2,"/waɪz/"],["enemy","敌人；仇敌",4,2,"/ˈenəmi/"],["below","在下面；低于",4,2,"/bɪˈləʊ/"],["collar","衣领；项圈",4,2,"/ˈkɒlə(r)/"],["political","政治的；党派的",4,2,"/pəˈlɪtɪkl/"],["cow","母牛；奶牛",4,2,"/kaʊ/"],["gather","聚集；集合",4,2,"/ˈgæðə(r)/"],["quarrel","争吵",4,2,"/ˈkwɒrəl/"],["cheque","支票",4,2,"/tʃek/"],["goose","鹅",4,2,"/gu:s/"],["ham","火腿",5,1,"/hæm/"],["natural","自然界的；天然的",5,1,"/ˈnætʃrəl/"],["pan","平底锅；秤盘",5,1,"/pæn/"],["scent","香味；气息",5,1,"/sent/"],["noble","贵族的；高尚的",5,1,"/ˈnəʊbl/"],["ought","应当；应该",5,1,"/ɔ:t/"],["sheet","被单；纸张",5,1,"/ʃi:t/"],["neat","整洁的；简洁的",5,1,"/ni:t/"],["pure","纯粹的；纯的",5,1,"/pjʊə(r)/"],["melon","瓜；甜瓜",5,1,"/ˈmelən/"],["heaven","天堂；极乐世界",5,1,"/ˈhevn/"],["tailor","裁缝；订做",5,1,"/ˈteɪlə(r)/"],["silver","银；银币",5,1,"/ˈsɪlvə(r)/"],["tobacco","烟草；烟叶",5,1,"/təˈbækəʊ/"],["spirit","精神；心灵",5,1,"/ˈspɪrɪt/"],["indeed","真正地；确实其实",5,1,"/ɪnˈdi:d/"],["shrink","使缩小；使收缩",5,1,"/ʃrɪŋk/"],["land","陆地；土地",5,1,"/lænd/"],["willing","乐意的；自愿的",5,1,"/ˈwɪlɪŋ/"],["pile","堆；堆叠",5,1,"/paɪl/"],["thick","厚的；粗的",5,1,"/θɪk/"],["mode","方式；模式",5,1,"/məʊd/"],["pork","猪肉",5,1,"/pɔ:k/"],["cruel","残忍的；残酷的",5,1,"/kru:əl/"],["root","根；根源",5,1,"/ru:t/"],["escape","逃跑；漏出",5,1,"/ɪˈskeɪp/"],["fare","车费；船费",5,1,"/feə(r)/"],["forge","伪造；锻造",5,1,"/fɔ:dʒ/"],["cheese","乳酪；干酪",5,1,"/tʃi:z/"],["percent","百分之",5,1,"/pə'sent/"],["cotton","棉；棉线",5,1,"/ˈkɒtn/"],["depth","深；深度",5,1,"/depθ/"],["fault","缺点；过失",5,1,"/fɔ:lt/"],["pity","同情；怜悯",5,1,"/ˈpɪti/"],["communism","共产主义",5,1,"/ˈkɒmjunɪzəm/"],["communist","共产主义者；共产主义的",5,1,"/ˈkɒmjənɪst/"],["advance","前进；使进展",5,1,"/ədˈvɑ:ns/"],["mad","疯的；气愤的",5,1,"/mæd/"],["freeze","使冻结；冷藏",5,1,"/fri:z/"],["brush","刷子；毛刷",5,1,"/brʌʃ/"],["fridge","亦作；电冰箱",5,1,"/frɪdʒ/"],["quarter","四分之一；一刻钟",5,1,"/ˈkwɔ:tə(r)/"],["fellow","男人；家伙",5,1,"/ˈfeləʊ/"],["exhibition","展览；表现",5,1,"/ˌeksɪˈbɪʃn/"],["headache","头痛；令人头痛的事",5,1,"/ˈhedeɪk/"],["row","排；吵架",5,1,"/rəʊ/"],["scarce","缺乏的；稀少的",5,1,"/skeəs/"],["harvest","收获；收成",5,1,"/ˈhɑ:vɪst/"],["greeting","问候；招呼",5,1,"/ˈgri:tɪŋ/"],["greet","问候；招呼",5,1,"/gri:t/"],["labour","亦作；劳动",5,1,"/'leɪbə(r)/"],["mirror","镜子；写照",5,1,"/ˈmɪrə(r)/"],["modern","现代的；近代的",5,1,"/ˈmɒdn/"],["nut","坚果；螺母",5,1,"/nʌt/"],["elegant","优雅的；文雅的",5,1,"/ˈelɪgənt/"],["square","平方；广场",5,1,"/skweə(r)/"],["operate","操作；运营",5,1,"/ˈɒpəreɪt/"],["machine","机器；机械装置",5,1,"/məˈʃi:n/"],["shallow","浅的；肤浅的",5,1,"/ˈʃæləʊ/"],["twin","双胞胎中一人；双胞胎的",5,1,"/twɪn/"],["ladder","梯子；阶梯",5,1,"/ˈlædə(r)/"],["whereas","然而；但是",5,1,"/ˌweərˈæz/"],["international","国际的",5,1,"/ˌɪntəˈnæʃnəl/"],["penny","英便士；美分",5,1,"/ˈpeni/"],["scene","情景；景象",5,1,"/si:n/"],["increase","增加；使增加",5,1,"/ɪnˈkri:s/"],["hole","洞；孔",5,1,"/həʊl/"],["garage","车库；汽车修理厂",5,1,"/ˈgærɑ:ʒ/"],["fond","喜爱的；温情的",5,1,"/fɒnd/"],["destroy","破坏；毁坏",5,1,"/dɪˈstrɔɪ/"],["energy","活力；精力",5,1,"/ˈenədʒi/"],["bother","麻烦；打扰",5,1,"/ˈbɒðə(r)/"],["above","在上面；超过",5,1,"/əˈbʌv/"],["honour","亦作；荣幸",5,1,"/'ɒnə(r)/"],["seek","寻找；谋求",5,1,"/si:k/"],["medical","医学的；医疗的",5,1,"/ˈmedɪkl/"],["wipe","擦；拭",5,1,"/waɪp/"],["midday","中午；正午",5,1,"/ˌmɪdˈdeɪ/"],["roof","屋顶；顶部",5,1,"/ru:f/"],["quantity","数量；大量",5,1,"/ˈkwɒntəti/"],["exist","存在；生存",5,1,"/ɪgˈzɪst/"],["generation","一代；一代人",5,1,"/ˌdʒenəˈreɪʃn/"],["refer","谈及；查阅",5,1,"/rɪˈfɜ:(r)/"],["dialogue","对话；对白",5,1,"/'daɪəlɒɡ/"],["cream","奶油；乳脂",5,1,"/kri:m/"],["bone","骨；骨质",5,1,"/bəʊn/"],["deed","行为；行动",5,1,"/di:d/"],["bury","埋葬；葬",5,1,"/ˈberi/"],["cent","分；分币",5,1,"/sent/"],["coast","海岸；海滨",5,1,"/kəʊst/"],["inch","英寸；少量",5,1,"/ɪntʃ/"],["envelope","信封",5,1,"/ˈenvələʊp/"],["handkerchief","手帕；纸巾",5,1,"/ˈhæŋkətʃɪf/"],["regular","定期的；经常的",5,1,"/ˈregjələ(r)/"],["model","模型；模范",5,1,"/ˈmɒdl/"],["pleasure","愉快；快乐",5,1,"/ˈpleʒə(r)/"],["pot","锅；壶",5,1,"/pɒt/"],["length","长；长度",5,1,"/leŋθ/"],["plain","清楚的；朴素的",5,1,"/pleɪn/"],["nail","指甲；趾甲",5,1,"/neɪl/"],["sweater","毛线衣；针织衫",5,1,"/ˈswetə(r)/"],["patent","专利权；明显的",5,1,"/ˈpætnt/"],["treasure","珠宝；财富",5,1,"/ˈtreʒə(r)/"],["shade","阴凉处；遮光物",5,1,"/ʃeɪd/"],["tale","故事；传说",5,1,"/teɪl/"],["branch","树枝；分支",5,1,"/brɑ:ntʃ/"],["bush","灌木；灌木丛",5,1,"/bʊʃ/"],["shelf","架子；搁板",5,1,"/ʃelf/"],["within","在之内；在内部",5,1,"/wɪˈðɪn/"],["temper","脾气；怒气",5,1,"/ˈtempə(r)/"],["soldier","军人；士兵",5,1,"/ˈsəʊldʒə(r)/"],["prison","监狱；监禁",5,1,"/ˈprɪzn/"],["medicine","药；医学",5,1,"/ˈmedsn/"],["sort","种类；分类",5,1,"/sɔ:t/"],["throughout","贯穿；遍及",5,1,"/θru:ˈaʊt/"],["sweep","扫；打扫",5,1,"/swi:p/"],["seize","抓住；逮捕",5,1,"/si:z/"],["otherwise","否则；要不然",5,1,"/ˈʌðəwaɪz/"],["pleasant","令人愉快的；友好的",5,1,"/ˈpleznt/"],["needle","针；编织针",5,1,"/ˈni:dl/"],["proper","正确的；恰当的",5,1,"/ˈprɒpə(r)/"],["mouth","嘴；口",5,1,"/maʊθ/"],["sail","帆；船",5,1,"/seɪl/"],["hatch","孵出；孵化",5,1,"/hætʃ/"],["flow","流动；流通",5,1,"/fləʊ/"],["peach","桃子；桃红色",5,1,"/pi:tʃ/"],["fist","拳头",5,1,"/fɪst/"],["lip","嘴唇；边沿",5,1,"/lɪp/"],["seed","种子；籽",5,1,"/si:d/"],["particular","特殊的；特定的",5,1,"/pəˈtɪkjələ(r)/"],["mailbox","邮筒；信箱",5,1,"/ˈmeɪlbɒks/"],["boil","使沸腾；煮沸",5,1,"/bɔɪl/"],["district","区；地区",5,1,"/ˈdɪstrɪkt/"],["cottage","村舍；小屋",5,1,"/ˈkɒtɪdʒ/"],["hereby","特此；以此",5,1,"/ˌhɪəˈbaɪ/"],["jail","监狱；监禁",5,1,"/dʒeɪl/"],["sketch","画素描；概述",5,1,"/sketʃ/"],["thought","思想；思考",5,1,"/θɔ:t/"],["stair","楼梯",5,1,"/steə(r)/"],["iron","铁；熨斗",5,1,"/ˈaɪən/"],["tap","水龙头；轻敲",5,1,"/tæp/"],["upward","向上的；上升的",5,1,"/ˈʌpwəd/"],["tight","紧的；牢固的",5,1,"/taɪt/"],["surface","表面；表层",5,1,"/ˈsɜ:fɪs/"],["physics","物理学",5,1,"/ˈfɪzɪks/"],["sight","视力；视觉",5,1,"/saɪt/"],["path","路；小道",5,1,"/pɑ:θ/"],["narrow","狭窄的；勉强的",5,1,"/ˈnærəʊ/"],["ceiling","天花板；顶棚",5,1,"/ˈsi:lɪŋ/"],["accept","接受；忍受",5,1,"/əkˈsept/"],["servant","仆人；佣人",5,1,"/ˈsɜ:vənt/"],["metal","金属",5,1,"/ˈmetl/"],["phrase","短语；词组",5,1,"/freɪz/"],["telegram","电报",5,1,"/ˈtelɪgræm/"],["steak","牛排；肉排",5,1,"/steɪk/"],["ski","滑雪",5,1,"/ski:/"],["technical","技术的；工艺的",5,1,"/ˈteknɪkl/"],["spoon","匙；勺子",5,1,"/spu:n/"],["pearl","珍珠",5,1,"/pɜ:l/"],["upstairs","在楼上；往楼上",5,1,"/ˌʌpˈsteəz/"],["thief","小偷；贼",5,1,"/θi:f/"],["pipe","管子；管道",5,1,"/paɪp/"],["broad","宽阔的；广泛的",5,1,"/brɔ:d/"],["port","港；港口",5,1,"/pɔ:t/"],["opposite","对面的；对立的人物",5,1,"/ˈɒpəzɪt/"],["heat","热；温度",5,1,"/hi:t/"],["pupil","学生；小学生",5,1,"/ˈpju:pl/"],["saw","锯",5,1,"/sɔ:/"],["fair","适当的；公正的",5,1,"/feə(r)/"],["click","点击；使发出咔嗒声",5,1,"/klɪk/"],["goat","山羊",5,1,"/gəʊt/"],["dozen","十二个；一打",5,1,"/ˈdʌzn/"],["castle","城堡",5,1,"/ˈkɑ:sl/"],["camp","营地；兵营",5,1,"/kæmp/"],["equal","相等的；平等的",5,1,"/ˈi:kwəl/"],["cock","公鸡；雄禽",5,1,"/kɒk/"],["blame","责怪；把归咎于",5,1,"/bleɪm/"],["dial","拨电话号码；表盘",5,1,"/ˈdaɪəl/"],["chaos","混乱；杂乱",5,1,"/ˈkeɪɒs/"],["hack","砍；非法侵入",5,1,"/hæk/"],["slave","奴隶；苦干",5,1,"/sleɪv/"],["tongue","舌头；语言",5,1,"/tʌŋ/"],["tire","使感到累；轮胎",5,1,"/ˈtaɪə(r)/"],["bitter","苦的；痛苦的",5,1,"/ˈbɪtə(r)/"],["button","纽扣；按钮",5,1,"/ˈbʌtn/"],["hall","门厅；过道",5,1,"/hɔ:l/"],["drown","溺死；淹没",5,1,"/draʊn/"],["cell","细胞；小房间",5,1,"/sel/"],["party","聚会；党",5,1,"/ˈpɑ:ti/"],["wage","工资；工钱",5,1,"/weɪdʒ/"],["flight","航班；飞行",5,1,"/flaɪt/"],["fence","栅栏；障碍物",5,1,"/fens/"],["affair","事情；事件",5,1,"/əˈfeə(r)/"],["chalk","粉笔",5,1,"/tʃɔ:k/"],["bend","使倾斜；弯曲",5,1,"/bend/"],["cough","咳嗽",5,1,"/kɒf/"],["chain","链；链条",5,1,"/tʃeɪn/"],["operation","操作；手术",5,1,"/ˌɒpəˈreɪʃn/"],["throw","投；抛",5,1,"/θrəʊ/"],["slip","滑倒；脱落",5,1,"/slɪp/"],["disk","亦作；磁盘",5,1,"/dɪsk/"],["league","同盟；联盟",5,1,"/li:g/"],["corn","英谷物；美玉米",5,2,"/kɔ:n/"],["fetch","拿来；请来",5,2,"/fetʃ/"],["haul","拖；拉",5,2,"/hɔ:l/"],["situation","形势；情况",5,2,"/ˌsɪtʃuˈeɪʃn/"],["Olympic","奥林匹克运动会的",5,2,"/əˈlɪmpɪk/"],["poll","民意测验；计票",5,2,"/pəʊl/"],["haunt","出没；难以忘却",5,2,"/hɔ:nt/"],["church","教堂；礼拜堂",5,2,"/tʃɜ:tʃ/"],["dare","敢；敢于",5,2,"/deə(r)/"],["broadcast","广播；播送",5,2,"/ˈbrɔ:dkɑ:st/"],["solid","固体的；结实的",5,2,"/ˈsɒlɪd/"],["altogether","全部地；完全地",5,2,"/ˌɔ:ltəˈgeðə(r)/"],["bite","咬；叮",5,2,"/baɪt/"],["obey","服从；遵守",5,2,"/əˈbeɪ/"],["plough","犁；耕",5,2,"/plaʊ/"],["quality","质量；品质",5,2,"/ˈkwɒləti/"],["fever","发烧；发热",5,2,"/ˈfi:və(r)/"],["presently","不久；目前",5,2,"/ˈprezntli/"],["plantation","种植园；人造林",5,2,"/plɑ:nˈteɪʃn/"],["attic","阁楼；顶楼",5,2,"/ˈætɪk/"],["bulletin","新闻简报；公告",5,2,"/ˈbʊlətɪn/"],["discrimination","歧视；偏相",5,2,"/dɪˌskrɪmɪˈneɪʃn/"],["marsh","沼泽；湿地",5,2,"/mɑ:ʃ/"],["pine","松树；松木",5,2,"/paɪn/"],["breadth","宽度；阔度",5,2,"/bredθ/"],["route","路线；途径",5,2,"/ru:t/"],["marathon","马拉松赛跑；马拉松式的活动",5,2,"/ˈmærəθən/"],["ash","灰；灰烬",5,2,"/æʃ/"],["brandy","白兰地酒",5,2,"/ˈbrændi/"],["lid","盖子",5,2,"/lɪd/"],["brag","吹噓；夸耀",5,2,"/bræg/"],["column","柱；支柱",5,2,"/ˈkɒləm/"],["rumour","亦作；谣言",5,2,"/ˈru:mə(r)/"],["tube","管；管状物",5,2,"/[tju:b/"],["colony","殖民地；群",5,2,"/ˈkɒləni/"],["physicist","物理学家",5,2,"/ˈfɪzɪsɪst/"],["arrow","箭；箭头",5,2,"/ˈærəʊ/"],["terror","恐怖；惊骇",5,2,"/ˈterə(r)/"],["approval","赞成；同意",5,2,"/əˈpru:vl/"],["portable","轻便的；手提的",5,2,"/ˈpɔ:təbl/"],["trunk","树干；大衣箱",5,2,"/trʌŋk/"],["ancestor","祖宗；祖先",5,2,"/ˈænsestə(r)/"],["thunder","雷声；打雷",5,2,"/ˈθʌndə(r)/"],["imperial","帝国的；度量衡英制的",5,2,"/ɪmˈpɪəriəl/"],["jewel","宝石；珠宝首饰",5,2,"/ˈdʒu:əl/"],["insect","昆虫",5,2,"/ˈɪnsekt/"],["knit","编织；使紧凑",5,2,"/nɪt/"],["incidence","发生率；发生范围",5,2,"/ˈɪnsɪdəns/"],["Christ","基督；耶稣基督",5,2,"/kraɪst/"],["Christian","基督教徒；基督教的",5,2,"/ˈkrɪstʃən/"],["infant","婴儿；幼儿",5,2,"/ˈɪnfənt/"],["troublesome","令人烦恼的；引起麻烦的",5,2,"/ˈtrʌblsəm/"],["indication","迹象；表示",5,2,"/ˌɪndɪˈkeɪʃn/"],["pillar","柱子；核心",5,2,"/ˈpɪlə(r)/"],["industrialize","使工业化",5,2,"/ɪnˈdʌstriəlaɪz/"],["indirect","间接的；迂回的",5,2,"/ˌɪndəˈrekt/"],["gang","帮；一伙",5,2,"/gæŋ/"],["thumb","拇指；示意要求搭车",5,2,"/θʌm/"],["decoration","装饰；装饰品",5,2,"/ˌdekəˈreɪʃn/"],["fuss","大惊小怪；大发牢骚",5,2,"/fʌs/"],["deck","甲板；舱面",5,2,"/dek/"],["funeral","葬礼；丧礼",5,2,"/ˈfju:nərəl/"],["theoretical","理论上的",5,2,"/ˌθɪəˈretɪkl/"],["customs","海关；关税",5,2,"/ˈkʌstəmz/"],["operational","操作上的；可使用的",5,2,"/ˌɒpəˈreɪʃənl/"],["operator","操作人员；接线员",5,2,"/ˈɒpəreɪtə(r)/"],["frost","霜；严寒天气",5,2,"/frɒst/"],["database","资料库；数据库",5,2,"/ˈdeɪtəbeɪs/"],["rope","粗绳；绳索",5,2,"/rəʊp/"],["trim","整齐的；苗条的",5,2,"/trɪm/"],["freight","货运；货物",5,2,"/freɪt/"],["crown","王冠；冕",5,2,"/kraʊn/"],["ministry","政府的部；神职",5,2,"/ˈmɪnɪstri/"],["clay","粘土；泥土",5,2,"/kleɪ/"],["fortunately","幸运地",5,2,"/ˈfɔ:tʃənətli/"],["thrust","插；刺",5,2,"/θrʌst/"],["claw","爪；脚爪",5,2,"/klɔ:/"],["flock","群；一大群",5,2,"/flɒk/"],["basically","基本上；从根本上说",5,2,"/ˈbeɪsɪkli/"],["banquet","宴会",5,2,"/ˈbæŋkwɪt/"],["classification","分类；分级",5,2,"/ˌklæsɪfɪˈkeɪʃn/"],["zone","地区；区域",5,2,"/zəʊn/"],["explosive","易爆炸的；猛增的",5,2,"/ɪkˈspləʊsɪv/"],["beard","胡须；络腮胡子",5,2,"/bɪəd/"],["pad","垫；爪垫",5,2,"/pæd/"],["experimental","实验性的；试验性的",5,2,"/ɪkˌsperɪˈmentl/"],["belly","腹部；肚子",5,2,"/ˈbeli/"],["trifle","琐事；有点儿",5,2,"/ˈtraɪfl/"],["mainland","大陆",5,2,"/ˈmeɪnlænd/"],["aside","在旁边；撇开",5,2,"/əˈsaɪd/"],["marshal","元帅；司仪",5,2,"/ˈmɑ:ʃl/"],["chop","砍；劈",5,2,"/tʃɒp/"],["exceedingly","非常；极其",5,2,"/ɪkˈsi:dɪŋli/"],["Bible","基督教的《圣经》",5,2,"/ˈbaɪbl/"],["naturally","自然地；天然地",5,2,"/ˈnætʃrəli/"],["altitude","海拔；高度",5,2,"/ˈæltɪtju:d/"],["emperor","皇帝",5,2,"/ˈempərə(r)/"],["mystery","神秘性；神秘的事物",5,2,"/ˈmɪstri/"],["ridiculous","荒谬的；可笑的",5,2,"/rɪˈdɪkjələs/"],["lord","贵族；上帝",5,2,"/lɔ:d/"],["alley","小街；小巷",5,2,"/ˈæli/"],["parcel","包裹；邮包",5,2,"/ˈpɑ:sl/"],["philosopher","哲学家",5,2,"/fəˈlɒsəfə(r)/"],["elbow","肘；肘部",5,2,"/ˈelbəʊ/"],["psychological","心理的；心理学上的",5,2,"/ˌsaɪkəˈlɒdʒɪkl/"],["psychology","心理学；心理",5,2,"/saɪˈkɒlədʒi/"],["mushroom","蘑菇；迅速发展",5,2,"/ˈmʌʃrʊm/"],["loop","圈；环",5,2,"/lu:p/"],["alert","警惕的；机敏的",5,2,"/əˈlɜ:t/"],["yawn","打哈欠；哈欠",5,2,"/jɔ:n/"],["dusk","傍晚；黄昏",5,2,"/dʌsk/"],["muscle","肌肉；体力",5,2,"/ˈmʌsl/"],["lobby","大厅；游说团体",5,2,"/ˈlɒbi/"],["drawer","抽屉；开票人",5,2,"/drɔ:(r)/"],["multiple","多个的；多种的",5,2,"/ˈmʌltɪpl/"],["treaty","条约；协议",5,2,"/ˈtri:ti/"],["liquor","烈酒",5,2,"/ˈlɪkə(r)/"],["quotation","报价；引用",5,2,"/kwəʊˈteɪʃn/"],["donkey","驴；笨蛋",5,2,"/ˈdɒŋki/"],["mop","拖把；墩布",5,2,"/mɒp/"],["likewise","同样地；也",5,2,"/ˈlaɪkwaɪz/"],["dirt","尘士；污物",5,2,"/dɜ:t/"],["lick","舔；少量",5,2,"/lɪk/"],["noticeable","显而易见的；显著的",5,2,"/ˈnəʊtɪsəbl/"],["dialect","方言；土语",5,2,"/ˈdaɪəlekt/"],["restless","坐立不安的；不耐烦的",5,2,"/ˈrestləs/"],["leisure","空闲；闲暇",5,2,"/ˈleʒə(r)/"],["normally","通常地；正常地",5,2,"/ˈnɔ:məli/"],["wrist","手腕；腕关节",5,2,"/rɪst/"],["costly","昂贵的；价钱高的",5,2,"/ˈkɒstli/"],["religious","宗教的；虚诚的",5,2,"/rɪˈlɪdʒəs/"],["nonsense","胡说；废话",5,2,"/ˈnɒnsns/"],["cop","警察；遭受",5,2,"/kɒp/"],["lane","乡间小路；跑道",5,2,"/leɪn/"],["nightmare","噩梦；可怕的事物",5,2,"/ˈnaɪtmeə(r)/"],["commander","司令官；指挥官",5,2,"/kəˈmɑ:ndə(r)/"],["proportional","成比例的；相称的",5,2,"/prəˈpɔ:ʃənl/"],["chew","咀嚼；嚼碎",5,2,"/tʃu:/"],["visa","签证",5,2,"/ˈvi:zə/"],["parliament","议会；国会",5,2,"/ˈpɑ:ləmənt/"],["knot","绳结；痉挛",5,2,"/nɒt/"],["underneath","在下面；在底下",5,2,"/ˌʌndəˈni:θ/"],["champagne","香槟酒",5,2,"/ʃæmˈpeɪn/"],["vitamin","维生素；维他命",5,2,"/ˈvɪtəmɪn/"],["hence","因此；由此",5,2,"/hence/"],["upper","上面的；较高的",5,2,"/ˈʌpə(r)/"],["bunch","串；束",5,2,"/bʌntʃ/"],["wicked","邪恶的；淘气的",5,2,"/ˈwɪkɪd/"],["hell","地狱；苦难的经历",5,2,"/hel/"],["utmost","亦作；最大的",5,2,"/ˈʌtməʊst/"],["priest","牧师；神父",5,2,"/pri:st/"],["bully","横行霸道者；恐吓",5,2,"/ˈbʊli/"],["worm","蠕虫；可怜虫",5,2,"/wɜ:m/"],["pea","豌豆",5,2,"/pi:/"],["hardware","硬件；设备",5,2,"/ˈhɑ:dweə(r)/"],["bullet","枪弹；子弹",5,2,"/ˈbʊlɪt/"],["troop","一群士兵；群",5,2,"/tru:p/"],["hardship","艰难；困苦",5,2,"/ˈhɑ:dʃɪp/"],["paste","酱；糨糊",5,2,"/paste/"],["budget","预算；把编入预算",5,2,"/ˈbʌdʒɪt/"],["oval","卵形的；椭圆的",5,2,"/ˈəʊvl/"],["gulf","鸿沟；分歧",5,2,"/gʌlf/"],["measurement","测量；尺寸",5,2,"/ˈmeʒəmənt/"],["buddy","朋友；同伴",5,2,"/ˈbʌdi/"],["grin","咧着嘴笑",5,2,"/grɪn/"],["maximum","最大量；最大的",5,2,"/ˈmæksɪməm/"],["bubble","泡；冒泡",5,2,"/ˈbʌbl/"],["ounce","盎司；一点点",5,2,"/aʊns/"],["grief","悲伤；悲痛心事",5,2,"/gri:f/"],["mat","小地毯；垫子",5,2,"/mæt/"],["bang","巨响；猛击",5,2,"/bæŋ/"],["governor","主管；董事",5,2,"/ˈgʌvənə(r)/"],["Marxist","马克思主义者；马克思主义的",5,2,"/mɑ:ksɪst/"],["bandage","绷带；用绷带包扎",5,2,"/ˈbændɪdʒ/"],["goodness","天哪；善良",5,2,"/ˈgʊdnəs/"],["trash","垃圾；劣质品",5,2,"/træʃ/"],["baggage","行李",5,2,"/ˈbægɪdʒ/"],["relativity","相对论；相对性",5,2,"/ˌreləˈtɪvəti/"],["ghost","鬼；鬼魂",5,2,"/gəʊst/"],["trademark","商标；特征",5,2,"/ˈtreɪdmɑ:k/"],["badge","徽章；标记",5,2,"/bædʒ/"],["rat","老鼠；卑鄙小人",5,2,"/ræt/"],["germ","细菌；微生物",5,2,"/dʒɜ:m/"],["toss","扔；抛",5,2,"/tɒs/"],["auxiliary","辅助的；备用的",5,2,"/ɔ:gˈzɪliəri/"],["ridge","脊；山脉",5,2,"/rɪdʒ/"],["railroad","铁路；迫使做",5,2,"/ˈreɪlrəʊd/"],["generator","发电机；发生器",5,2,"/ˈdʒenəreɪtə(r)/"],["tunnel","隧道；坑道",5,2,"/ˈtʌnl/"],["torch","火炬；火把",5,2,"/tɔ:tʃ/"],["authentic","真正的；可靠的",5,2,"/ɔ:ˈθentɪk/"],["moreover","而且；此外",5,2,"/mɔ:rˈəʊvə(r)/"],["rag","破布；抹布",5,2,"/ræg/"],["forum","论坛；讨论会",5,2,"/ˈfɔ:rəm/"],["paw","爪；用爪",5,2,"/pɔ:/"],["token","代币；象征",5,2,"/ˈtəʊkən/"],["attorney","律师",5,2,"/əˈtɜ:ni/"],["throat","咽喉；喉咙",5,2,"/θrəʊt/"],["racial","种族的；人种的",5,2,"/ˈreɪʃl/"],["oven","烤箱",5,2,"/ˈʌvn/"],["microwave","微波炉",5,2,"/ˈmaɪkrəweɪv/"]];
+var WORDS = RAW.map(function(a){ return { w:a[0], cn:a[1], d:a[2], g:a[3], ipa:a[4] }; });
+
+/* ---------------- 存档 ---------------- */
+var LS = 'cet4-kards-v1';
+var store = { v:1, s:{}, auto:false, days:{} };
+try { var raw = localStorage.getItem(LS); if (raw) { var o = JSON.parse(raw); if (o && o.v === 1) store = Object.assign(store, o); } } catch(e){}
+function save(){ try{ localStorage.setItem(LS, JSON.stringify(store)); }catch(e){} }
+
+var BOX_MS = [0, 1, 2, 4, 8, 16, 32].map(function(d){ return d*86400000; });
+var MASTER_BOX = 5;
+
+function st(word){
+  if (!store.s[word]) store.s[word] = { b:0, seen:0, ok:0, bad:0, last:0, due:0 };
+  return store.s[word];
+}
+
+/* ---------------- 模式 ---------------- */
+var DAYS = [1,2,3,4,5];
+
+function counts(){
+  var know=0, seen=0, bad=0;
+  for (var k in store.s){
+    var s = store.s[k];
+    if (s.seen>0) seen++;
+    if (s.b >= MASTER_BOX) know++;
+    if (s.b === 0 && s.bad > 0) bad++;
+  }
+  return { know:know, seen:seen, bad:bad };
+}
+
+function wordsOfMode(mode){
+  if (mode.indexOf('day')===0){
+    var d = +mode.slice(3);
+    return WORDS.filter(function(w){ return w.d===d; });
+  }
+  if (mode==='wrong') return WORDS.filter(function(w){ return store.s[w.w] && store.s[w.w].bad>0 && store.s[w.w].b<MASTER_BOX; });
+  if (mode==='due'){
+    var now = Date.now();
+    return WORDS.filter(function(w){ var s=store.s[w.w]; return s && s.seen>0 && s.due<=now && s.b<MASTER_BOX; });
+  }
+  if (mode==='random') return shuffle(WORDS.slice()).slice(0,50);
+  return WORDS.slice();
+}
+
+function shuffle(a){
+  for (var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+
+/* ---------------- 首页渲染 ---------------- */
+function renderHome(){
+  var c = counts();
+  document.getElementById('s-know').textContent = c.know;
+  document.getElementById('s-seen').textContent = c.seen;
+  document.getElementById('s-bad').textContent = c.bad;
+
+  var dueNow = wordsOfMode('due').length;
+  document.getElementById('m-wrong-sub').textContent = c.bad ? (c.bad + ' 个待回炉') : '还没有错词';
+  document.getElementById('m-due-sub').textContent = dueNow ? (dueNow + ' 个到期') : '按遗忘曲线排队';
+
+  var host = document.getElementById('day-list');
+  host.innerHTML = '';
+  DAYS.forEach(function(d){
+    var ws = WORDS.filter(function(w){ return w.d===d; });
+    var done = ws.filter(function(w){ var s=store.s[w.w]; return s && s.b>=MASTER_BOX; }).length;
+    var pct = Math.round(done/ws.length*100);
+    var b = document.createElement('button');
+    b.className = 'mode' + (d===nextDay() ? ' primary' : '');
+    b.innerHTML = '<i class="ic">'+d+'</i>'+
+      '<div class="tx"><b>Day '+d+'</b><span>'+ws.length+' 词 · 已掌握 '+done+'</span>'+
+      '<div class="bar"><i style="width:'+pct+'%"></i></div></div><span class="go">›</span>';
+    b.onclick = function(){ start('day'+d); };
+    host.appendChild(b);
+  });
+}
+function nextDay(){
+  for (var i=0;i<DAYS.length;i++){
+    var ws = WORDS.filter(function(w){ return w.d===DAYS[i]; });
+    var done = ws.filter(function(w){ var s=store.s[w.w]; return s && s.b>=MASTER_BOX; }).length;
+    if (done < ws.length) return DAYS[i];
+  }
+  return 1;
+}
+
+/* ---------------- 会话 ---------------- */
+var S = { mode:'', queue:[], pos:0, flipped:false, t0:0, ok:0, bad:0, redo:0, wrongs:[], title:'' };
+
+function start(mode){
+  var list = wordsOfMode(mode);
+  if (!list.length){ toast('这个范围暂时没有词'); return; }
+  S.mode = mode; S.queue = shuffle(list); S.pos = 0; S.flipped = false;
+  S.t0 = Date.now(); S.ok = 0; S.bad = 0; S.redo = 0; S.wrongs = [];
+  S.title = mode.indexOf('day')===0 ? ('Day '+mode.slice(3)+' · 速刷')
+    : mode==='wrong' ? '错词本'
+    : mode==='due' ? '到期复习'
+    : mode==='random' ? '随机抽查' : '全部 2015 词';
+  show('drill');
+  document.getElementById('drill-title').textContent = S.title;
+  renderCard();
+}
+
+function renderCard(){
+  if (S.pos >= S.queue.length){ finish(); return; }
+  var w = S.queue[S.pos];
+  S.flipped = false;
+  var card = document.getElementById('card');
+  card.classList.remove('flip');
+  document.getElementById('actions').classList.add('wait');
+
+  document.getElementById('q-word').textContent = w.w;
+  document.getElementById('q-ipa').textContent = w.ipa || '';
+  document.getElementById('a-cn').textContent = w.cn;
+  document.getElementById('a-word').textContent = w.w;
+  document.getElementById('a-ipa').textContent = w.ipa || '';
+
+  // 长单词自动缩字号
+  var el = document.getElementById('q-word');
+  var n = w.w.length;
+  el.style.fontSize = n<=6 ? 'clamp(34px,12.5vw,54px)' : n<=9 ? 'clamp(28px,10vw,46px)' : n<=13 ? 'clamp(22px,7.6vw,36px)' : 'clamp(18px,6vw,28px)';
+
+  document.getElementById('cur-n').textContent = S.pos + 1;
+  document.getElementById('all-n').textContent = S.queue.length;
+  document.getElementById('pbar').style.width = (S.pos / S.queue.length * 100) + '%';
+
+  if (store.auto && w.ipa) speak(w.w);
+}
+
+function flip(){
+  if (S.flipped) return;
+  S.flipped = true;
+  document.getElementById('card').classList.add('flip');
+  document.getElementById('actions').classList.remove('wait');
+}
+
+function rate(known){
+  if (!S.flipped || S.pos >= S.queue.length) return;
+  var w = S.queue[S.pos];
+  var s = st(w.w);
+  s.seen++;
+  s.last = Date.now();
+  if (known){
+    s.ok++;
+    s.b = Math.min(s.b + 1, 6);
+    S.ok++;
+  } else {
+    s.bad++;
+    s.b = 0;
+    S.bad++;
+    S.wrongs.push(w);
+    // 本轮回收：5 张后再出现
+    var at = Math.min(S.pos + 6, S.queue.length);
+    S.queue.splice(at, 0, w);
+    S.redo++;
+  }
+  s.due = Date.now() + BOX_MS[Math.min(s.b, BOX_MS.length-1)];
+  save();
+
+  S.pos++;
+  renderCard();
+}
+
+/* ---------------- 结算 ---------------- */
+function finish(){
+  var unique = S.queue.length - S.redo;
+  var total = Date.now() - S.t0;
+  var rate = (S.ok + S.bad) ? Math.round(S.ok/(S.ok+S.bad)*100) : 0;
+  document.getElementById('done-rate').textContent = rate + '%';
+  document.getElementById('done-sub').textContent = S.title + ' · 过了 ' + (S.ok+S.bad) + ' 张卡';
+  document.getElementById('done-ok').textContent = S.ok;
+  document.getElementById('done-bad').textContent = S.bad;
+  document.getElementById('done-re').textContent = S.redo;
+  document.getElementById('done-time').textContent = Math.max(1, Math.round(total/60000)) + '′';
+
+  var wrap = document.getElementById('done-wrong-wrap');
+  var host = document.getElementById('done-wrong');
+  host.innerHTML = '';
+  var uniq = [];
+  var seenW = {};
+  S.wrongs.forEach(function(w){ if(!seenW[w.w]){ seenW[w.w]=1; uniq.push(w);} });
+  if (uniq.length){
+    wrap.style.display = 'block';
+    uniq.slice(0,40).forEach(function(w){
+      var d = document.createElement('div');
+      d.className = 'wrong-item';
+      d.innerHTML = '<span class="w">'+esc(w.w)+'</span><span class="c">'+esc(w.cn)+'</span>';
+      host.appendChild(d);
+    });
+  } else wrap.style.display = 'none';
+
+  show('done');
+  renderHome();
+}
+
+/* ---------------- 发音 ---------------- */
+var voice = null;
+function pickVoice(){
+  if (!('speechSynthesis' in window)) return;
+  var vs = speechSynthesis.getVoices() || [];
+  voice = vs.filter(function(v){ return /en(-|_)US/i.test(v.lang); })[0]
+       || vs.filter(function(v){ return /^en/i.test(v.lang); })[0] || null;
+}
+if ('speechSynthesis' in window){
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+function speak(text){
+  if (!('speechSynthesis' in window)){ toast('这台设备不支持发音'); return; }
+  try{
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = 0.88; u.pitch = 1;
+    if (voice) u.voice = voice;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ---------------- 工具 ---------------- */
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+var toastT;
+function toast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('on'); }, 1800);
+}
+function show(id){
+  ['home','drill','done'].forEach(function(v){
+    document.getElementById(v).classList.toggle('on', v===id);
+  });
+}
+
+/* ---------------- 事件 ---------------- */
+document.getElementById('card').addEventListener('click', function(e){
+  if (e.target.id === 'btn-spk') return;
+  if (!S.flipped) flip();
+});
+document.getElementById('btn-ok').addEventListener('click', function(){ rate(true); });
+document.getElementById('btn-bad').addEventListener('click', function(){ rate(false); });
+document.getElementById('btn-spk').addEventListener('click', function(e){
+  e.stopPropagation();
+  var w = S.queue[S.pos];
+  if (w) speak(w.w);
+});
+document.getElementById('btn-back').addEventListener('click', function(){
+  if (S.pos > 0 && S.pos < S.queue.length){
+    if (!confirm('退出这一轮？进度已经存下了。')) return;
+  }
+  show('home'); renderHome();
+});
+document.getElementById('btn-done-home').addEventListener('click', function(){ show('home'); renderHome(); });
+document.getElementById('btn-done-again').addEventListener('click', function(){ start(S.mode); });
+
+document.querySelectorAll('.mode[data-mode]').forEach(function(b){
+  b.addEventListener('click', function(){ start(b.dataset.mode); });
+});
+
+document.getElementById('btn-speak-cfg').addEventListener('click', function(){
+  store.auto = !store.auto; save();
+  this.textContent = '自动发音：' + (store.auto ? '开' : '关');
+  toast(store.auto ? '翻卡时自动朗读' : '已关闭自动朗读');
+});
+
+document.getElementById('btn-export').addEventListener('click', function(){
+  var data = JSON.stringify(store, null, 0);
+  var blob = new Blob([data], {type:'application/json'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cet4-progress-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  toast('已导出');
+});
+
+document.getElementById('btn-import').addEventListener('click', function(){
+  document.getElementById('file-import').click();
+});
+document.getElementById('file-import').addEventListener('change', function(e){
+  var f = e.target.files[0]; if (!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    try{
+      var o = JSON.parse(r.result);
+      if (!o || !o.s) throw 0;
+      store.s = o.s; if (typeof o.auto === 'boolean') store.auto = o.auto;
+      save(); renderHome(); syncAuto();
+      toast('已导入');
+    }catch(err){ toast('文件读不出来'); }
+  };
+  r.readAsText(f);
+});
+
+document.getElementById('btn-reset').addEventListener('click', function(){
+  if (!confirm('清空所有学习进度？这个不能撤销。')) return;
+  store = { v:1, s:{}, auto:store.auto };
+  save(); renderHome(); toast('已重置');
+});
+
+function syncAuto(){
+  document.getElementById('btn-speak-cfg').textContent = '自动发音：' + (store.auto ? '开' : '关');
+}
+
+/* 键盘（桌面调试用） */
+document.addEventListener('keydown', function(e){
+  if (!document.getElementById('drill').classList.contains('on')) return;
+  if (e.key === ' '){ e.preventDefault(); if (!S.flipped) flip(); }
+  else if (e.key === '1' && S.flipped) rate(false);
+  else if (e.key === '2' && S.flipped) rate(true);
+});
+
+/* 防止双指缩放 */
+document.addEventListener('gesturestart', function(e){ e.preventDefault(); });
+
+syncAuto();
+renderHome();
+
+/* PWA：只在 http(s) 下注册，file:// 打开时跳过 */
+if ('serviceWorker' in navigator && location.protocol !== 'file:'){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
