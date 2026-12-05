@@ -330,7 +330,14 @@ try {
     if (o && o.s && typeof o.s === 'object'){
       store.s = o.s;
       store.auto = !!o.auto;
-      if (o.sess && o.sess.queue) store.sess = o.sess;
+      if (o.sess && typeof o.sess === 'object'){
+        if (o.sess.queue && o.sess.mode){
+          store.sess = {};
+          store.sess[o.sess.mode] = o.sess;
+        } else {
+          store.sess = o.sess;
+        }
+      }
     }
   }
 } catch(e){}
@@ -412,14 +419,21 @@ function renderHome(){
 function renderResume(){
   var box = document.getElementById('resume-box');
   if (!box) return;
-  var sv = store.sess;
-  if (!sv || !sv.queue || sv.pos <= 0 || sv.pos >= sv.queue.length){
-    box.style.display = 'none'; return;
+  var best = null, bestT = -1, cnt = 0;
+  if (store.sess && typeof store.sess === 'object'){
+    for (var k in store.sess){
+      var sv = store.sess[k];
+      if (!sv || !sv.queue || sv.pos <= 0 || sv.pos >= sv.queue.length) continue;
+      cnt++;
+      if ((sv.t0 || 0) > bestT){ bestT = sv.t0 || 0; best = sv; }
+    }
   }
+  if (!best || !best.mode){ box.style.display = 'none'; return; }
   box.style.display = 'block';
-  document.getElementById('resume-title').textContent = titleOf(sv.mode);
+  document.getElementById('resume-title').textContent =
+    titleOf(best.mode) + (cnt > 1 ? '（还有 ' + (cnt-1) + ' 个未完成）' : '');
   document.getElementById('resume-sub').textContent =
-    '第 ' + (sv.pos + 1) + ' / ' + sv.queue.length + ' 张 · 已完成 ' + Math.round(sv.pos/sv.queue.length*100) + '%';
+    '第 ' + (best.pos + 1) + ' / ' + best.queue.length + ' 张 · 已完成 ' + Math.round(best.pos/best.queue.length*100) + '%';
 }
 
 function nextDay(){
@@ -443,25 +457,38 @@ function titleOf(mode){
 }
 
 /* 保存当前会话，刷新后能接着上次的位置继续 */
+/* 每种模式各存一份进度，互不覆盖 */
 function saveSession(){
-  if (!S.mode || S.pos >= S.queue.length){ store.sess = null; save(); return; }
-  store.sess = {
-    mode: S.mode,
-    queue: S.queue.map(function(w){ return w.w; }),
-    pos: S.pos,
-    ok: S.ok,
-    bad: S.bad,
-    redo: S.redo,
-    t0: S.t0,
-    wrongs: S.wrongs.map(function(w){ return w.w; })
-  };
+  if (!S.mode) return;
+  if (!store.sess || typeof store.sess !== 'object' || Array.isArray(store.sess)) store.sess = {};
+  if (S.pos >= S.queue.length){
+    delete store.sess[S.mode];      /* 练完就清掉这一模式的存档 */
+  } else {
+    store.sess[S.mode] = {
+      mode: S.mode,
+      queue: S.queue.map(function(w){ return w.w; }),
+      pos: S.pos,
+      ok: S.ok,
+      bad: S.bad,
+      redo: S.redo,
+      t0: S.t0,
+      wrongs: S.wrongs.map(function(w){ return w.w; })
+    };
+  }
   save();
+}
+
+/* 取某个模式已存的进度，没有返回 null */
+function getSession(mode){
+  if (!store.sess || typeof store.sess !== 'object') return null;
+  var sv = store.sess[mode];
+  return (sv && sv.queue) ? sv : null;
 }
 
 /* 有未完成的会话就恢复它，否则开新的 */
 function start(mode, forceNew){
-  if (!forceNew && store.sess && store.sess.mode === mode){
-    var sv = store.sess;
+  var sv = forceNew ? null : getSession(mode);
+  if (sv){
     var byKey = {};
     WORDS.forEach(function(w){ byKey[w.w] = w; });
     var q = [];
@@ -484,7 +511,9 @@ function start(mode, forceNew){
   S.mode = mode; S.queue = shuffle(list); S.pos = 0; S.flipped = false;
   S.t0 = Date.now(); S.ok = 0; S.bad = 0; S.redo = 0; S.wrongs = [];
   S.title = titleOf(mode);
-  store.sess = null; save();
+  /* 只清掉这一模式的旧存档，其他模式的进度必须保住 */
+  if (store.sess && store.sess[mode]) delete store.sess[mode];
+  saveSession();
   show('drill');
   document.getElementById('drill-title').textContent = S.title;
   renderCard();
@@ -579,7 +608,8 @@ function finish(){
     });
   } else wrap.style.display = 'none';
 
-  store.sess = null; save();
+  if (store.sess && store.sess[S.mode]) delete store.sess[S.mode];
+  save();
   show('done');
   renderHome();
 }
@@ -642,7 +672,13 @@ document.getElementById('btn-done-home').addEventListener('click', function(){ s
 document.getElementById('btn-done-again').addEventListener('click', function(){ start(S.mode, true); });
 
 document.getElementById('resume-box').addEventListener('click', function(){
-  if (store.sess) start(store.sess.mode);
+  var best = null, bestT = -1;
+  for (var k in (store.sess||{})){
+    var sv = store.sess[k];
+    if (!sv || !sv.queue || sv.pos <= 0 || sv.pos >= sv.queue.length) continue;
+    if ((sv.t0 || 0) > bestT){ bestT = sv.t0 || 0; best = sv; }
+  }
+  if (best) start(best.mode);
 });
 
 document.querySelectorAll('.mode[data-mode]').forEach(function(b){
