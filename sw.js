@@ -1,4 +1,4 @@
-var CACHE = 'cet4-kards-v2';
+var CACHE = 'cet4-kards-v3';
 var ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', function(e){

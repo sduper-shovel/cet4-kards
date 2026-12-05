@@ -48,10 +48,22 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 h1.home-t{font-size:34px;font-weight:500;letter-spacing:.04em;margin:0 0 6px}
 .home-sub{color:var(--muted);font-size:13px;margin-bottom:26px}
 
+.resume{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:linear-gradient(135deg,#242018,#1B1915);border:1px solid #4A3F2A;
+  border-radius:12px;padding:14px 16px;margin-bottom:14px;text-align:left;
+}
+.resume:active{transform:scale(.985)}
+.resume-l{min-width:0;flex:1}
+.resume-k{font-size:11px;letter-spacing:.16em;color:var(--gold);display:block;margin-bottom:3px}
+.resume-l b{display:block;font-size:15px;font-weight:500;color:var(--accent)}
+.resume-s{display:block;font-size:11px;color:var(--dim);margin-top:2px}
+.resume-go{flex:0 0 auto;color:var(--gold);font-size:13px;letter-spacing:.04em}
+
 .stat-row{display:flex;gap:10px;margin-bottom:28px}
-.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 12px;text-align:center}
-.stat b{display:block;font-size:24px;font-weight:500;letter-spacing:.02em;font-variant-numeric:tabular-nums}
-.stat span{font-size:11px;color:var(--dim);letter-spacing:.08em}
+.stat{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 6px;text-align:center}
+.stat b{display:block;font-size:22px;font-weight:500;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--dim);letter-spacing:.02em;white-space:nowrap}
 .stat.gold b{color:var(--gold)}
 
 .sec-label{font-size:11px;letter-spacing:.18em;color:var(--dim);margin:0 0 10px 2px}
@@ -192,9 +204,19 @@ h1.home-t{font-size:34px;font-weight:500;letter-spacing:.04em;margin:0 0 6px}
     <h1 class="home-t serif">四级速通卡</h1>
     <div class="home-sub">翻面看意思，再评会与不会</div>
 
+    <button class="resume" id="resume-box" style="display:none">
+      <div class="resume-l">
+        <span class="resume-k">继续上次</span>
+        <b id="resume-title">Day 1 · 速刷</b>
+        <span class="resume-s" id="resume-sub"></span>
+      </div>
+      <span class="resume-go">继续 ›</span>
+    </button>
+
     <div class="stat-row">
-      <div class="stat gold"><b id="s-know">0</b><span>已掌握</span></div>
-      <div class="stat"><b id="s-seen">0</b><span>见过</span></div>
+      <div class="stat gold"><b id="s-known">0</b><span>认识的</span></div>
+      <div class="stat"><b id="s-mastered">0</b><span>已掌握</span></div>
+      <div class="stat"><b id="s-seen">0</b><span>练过</span></div>
       <div class="stat"><b id="s-bad">0</b><span>错词</span></div>
     </div>
 
@@ -297,30 +319,46 @@ var WORDS = RAW.map(function(a){ return { w:a[0], cn:a[1], d:a[2], g:a[3], ipa:a
 
 /* ---------------- 存档 ---------------- */
 var LS = 'cet4-kards-v1';
-var store = { v:1, s:{}, auto:false, days:{} };
-try { var raw = localStorage.getItem(LS); if (raw) { var o = JSON.parse(raw); if (o && o.v === 1) store = Object.assign(store, o); } } catch(e){}
-function save(){ try{ localStorage.setItem(LS, JSON.stringify(store)); }catch(e){} }
-
 var BOX_MS = [0, 1, 2, 4, 8, 16, 32].map(function(d){ return d*86400000; });
-var MASTER_BOX = 5;
+var MASTER_BOX = 3;              /* 连续答对 3 次 = 已掌握 */
+
+var store = { v:2, s:{}, auto:false, sess:null };
+try {
+  var raw = localStorage.getItem(LS);
+  if (raw) {
+    var o = JSON.parse(raw);
+    if (o && o.s && typeof o.s === 'object'){
+      store.s = o.s;
+      store.auto = !!o.auto;
+      if (o.sess && o.sess.queue) store.sess = o.sess;
+    }
+  }
+} catch(e){}
+
+function save(){ try{ localStorage.setItem(LS, JSON.stringify(store)); }catch(e){} }
 
 function st(word){
   if (!store.s[word]) store.s[word] = { b:0, seen:0, ok:0, bad:0, last:0, due:0 };
   return store.s[word];
 }
 
+/* 全站唯一的判定口径，统计与各模式共用，避免算法不一致 */
+function isMastered(s){ return !!s && s.b >= MASTER_BOX; }
+function isWrong(s){ return !!s && s.bad > 0 && !isMastered(s); }
+
 /* ---------------- 模式 ---------------- */
 var DAYS = [1,2,3,4,5];
 
 function counts(){
-  var know=0, seen=0, bad=0;
+  var master=0, known=0, seen=0, bad=0;
   for (var k in store.s){
     var s = store.s[k];
     if (s.seen>0) seen++;
-    if (s.b >= MASTER_BOX) know++;
-    if (s.b === 0 && s.bad > 0) bad++;
+    if (s.ok>0) known++;            /* 答对过至少一次 */
+    if (isMastered(s)) master++;    /* 连续答对 3 次 */
+    if (isWrong(s)) bad++;          /* 答错过且还没掌握 */
   }
-  return { know:know, seen:seen, bad:bad };
+  return { master:master, known:known, seen:seen, bad:bad };
 }
 
 function wordsOfMode(mode){
@@ -328,10 +366,10 @@ function wordsOfMode(mode){
     var d = +mode.slice(3);
     return WORDS.filter(function(w){ return w.d===d; });
   }
-  if (mode==='wrong') return WORDS.filter(function(w){ return store.s[w.w] && store.s[w.w].bad>0 && store.s[w.w].b<MASTER_BOX; });
+  if (mode==='wrong') return WORDS.filter(function(w){ return isWrong(store.s[w.w]); });
   if (mode==='due'){
     var now = Date.now();
-    return WORDS.filter(function(w){ var s=store.s[w.w]; return s && s.seen>0 && s.due<=now && s.b<MASTER_BOX; });
+    return WORDS.filter(function(w){ var s=store.s[w.w]; return s && s.seen>0 && !isMastered(s) && s.due<=now; });
   }
   if (mode==='random') return shuffle(WORDS.slice()).slice(0,50);
   return WORDS.slice();
@@ -345,7 +383,8 @@ function shuffle(a){
 /* ---------------- 首页渲染 ---------------- */
 function renderHome(){
   var c = counts();
-  document.getElementById('s-know').textContent = c.know;
+  document.getElementById('s-known').textContent = c.known;
+  document.getElementById('s-mastered').textContent = c.master;
   document.getElementById('s-seen').textContent = c.seen;
   document.getElementById('s-bad').textContent = c.bad;
 
@@ -353,26 +392,42 @@ function renderHome(){
   document.getElementById('m-wrong-sub').textContent = c.bad ? (c.bad + ' 个待回炉') : '还没有错词';
   document.getElementById('m-due-sub').textContent = dueNow ? (dueNow + ' 个到期') : '按遗忘曲线排队';
 
+  renderResume();
   var host = document.getElementById('day-list');
   host.innerHTML = '';
   DAYS.forEach(function(d){
     var ws = WORDS.filter(function(w){ return w.d===d; });
-    var done = ws.filter(function(w){ var s=store.s[w.w]; return s && s.b>=MASTER_BOX; }).length;
+    var done = ws.filter(function(w){ var s=store.s[w.w]; return s && s.ok>0; }).length;
     var pct = Math.round(done/ws.length*100);
     var b = document.createElement('button');
     b.className = 'mode' + (d===nextDay() ? ' primary' : '');
     b.innerHTML = '<i class="ic">'+d+'</i>'+
-      '<div class="tx"><b>Day '+d+'</b><span>'+ws.length+' 词 · 已掌握 '+done+'</span>'+
+      '<div class="tx"><b>Day '+d+'</b><span>'+ws.length+' 词 · 答对 '+done+'</span>'+
       '<div class="bar"><i style="width:'+pct+'%"></i></div></div><span class="go">›</span>';
     b.onclick = function(){ start('day'+d); };
     host.appendChild(b);
   });
 }
+/* 首页顶部显示「继续上次」 */
+function renderResume(){
+  var box = document.getElementById('resume-box');
+  if (!box) return;
+  var sv = store.sess;
+  if (!sv || !sv.queue || sv.pos <= 0 || sv.pos >= sv.queue.length){
+    box.style.display = 'none'; return;
+  }
+  box.style.display = 'block';
+  document.getElementById('resume-title').textContent = titleOf(sv.mode);
+  document.getElementById('resume-sub').textContent =
+    '第 ' + (sv.pos + 1) + ' / ' + sv.queue.length + ' 张 · 已完成 ' + Math.round(sv.pos/sv.queue.length*100) + '%';
+}
+
 function nextDay(){
   for (var i=0;i<DAYS.length;i++){
-    var ws = WORDS.filter(function(w){ return w.d===DAYS[i]; });
-    var done = ws.filter(function(w){ var s=store.s[w.w]; return s && s.b>=MASTER_BOX; }).length;
-    if (done < ws.length) return DAYS[i];
+    var d = DAYS[i];
+    var ws = WORDS.filter(function(w){ return w.d===d; });
+    var done = ws.filter(function(w){ var s=store.s[w.w]; return s && s.ok>0; }).length;
+    if (done < ws.length) return d;
   }
   return 1;
 }
@@ -380,15 +435,56 @@ function nextDay(){
 /* ---------------- 会话 ---------------- */
 var S = { mode:'', queue:[], pos:0, flipped:false, t0:0, ok:0, bad:0, redo:0, wrongs:[], title:'' };
 
-function start(mode){
+function titleOf(mode){
+  return mode.indexOf('day')===0 ? ('Day '+mode.slice(3)+' · 速刷')
+    : mode==='wrong' ? '错词本'
+    : mode==='due' ? '到期复习'
+    : mode==='random' ? '随机抽查' : '全部 2015 词';
+}
+
+/* 保存当前会话，刷新后能接着上次的位置继续 */
+function saveSession(){
+  if (!S.mode || S.pos >= S.queue.length){ store.sess = null; save(); return; }
+  store.sess = {
+    mode: S.mode,
+    queue: S.queue.map(function(w){ return w.w; }),
+    pos: S.pos,
+    ok: S.ok,
+    bad: S.bad,
+    redo: S.redo,
+    t0: S.t0,
+    wrongs: S.wrongs.map(function(w){ return w.w; })
+  };
+  save();
+}
+
+/* 有未完成的会话就恢复它，否则开新的 */
+function start(mode, forceNew){
+  if (!forceNew && store.sess && store.sess.mode === mode){
+    var sv = store.sess;
+    var byKey = {};
+    WORDS.forEach(function(w){ byKey[w.w] = w; });
+    var q = [];
+    for (var i=0;i<sv.queue.length;i++){ var w = byKey[sv.queue[i]]; if (w) q.push(w); }
+    if (q.length && sv.pos > 0){
+      S.mode = mode; S.queue = q; S.pos = Math.min(sv.pos, q.length);
+      S.t0 = sv.t0 || Date.now(); S.ok = sv.ok||0; S.bad = sv.bad||0; S.redo = sv.redo||0;
+      S.wrongs = (sv.wrongs||[]).map(function(k){ return byKey[k]; }).filter(Boolean);
+      S.flipped = false;
+      S.title = titleOf(mode);
+      show('drill');
+      document.getElementById('drill-title').textContent = S.title;
+      renderCard();
+      toast('接着上次 · 第 ' + (S.pos+1) + ' 张');
+      return;
+    }
+  }
   var list = wordsOfMode(mode);
   if (!list.length){ toast('这个范围暂时没有词'); return; }
   S.mode = mode; S.queue = shuffle(list); S.pos = 0; S.flipped = false;
   S.t0 = Date.now(); S.ok = 0; S.bad = 0; S.redo = 0; S.wrongs = [];
-  S.title = mode.indexOf('day')===0 ? ('Day '+mode.slice(3)+' · 速刷')
-    : mode==='wrong' ? '错词本'
-    : mode==='due' ? '到期复习'
-    : mode==='random' ? '随机抽查' : '全部 2015 词';
+  S.title = titleOf(mode);
+  store.sess = null; save();
   show('drill');
   document.getElementById('drill-title').textContent = S.title;
   renderCard();
@@ -451,6 +547,7 @@ function rate(known){
   save();
 
   S.pos++;
+  saveSession();
   renderCard();
 }
 
@@ -482,6 +579,7 @@ function finish(){
     });
   } else wrap.style.display = 'none';
 
+  store.sess = null; save();
   show('done');
   renderHome();
 }
@@ -537,13 +635,15 @@ document.getElementById('btn-spk').addEventListener('click', function(e){
   if (w) speak(w.w);
 });
 document.getElementById('btn-back').addEventListener('click', function(){
-  if (S.pos > 0 && S.pos < S.queue.length){
-    if (!confirm('退出这一轮？进度已经存下了。')) return;
-  }
+  saveSession();
   show('home'); renderHome();
 });
 document.getElementById('btn-done-home').addEventListener('click', function(){ show('home'); renderHome(); });
-document.getElementById('btn-done-again').addEventListener('click', function(){ start(S.mode); });
+document.getElementById('btn-done-again').addEventListener('click', function(){ start(S.mode, true); });
+
+document.getElementById('resume-box').addEventListener('click', function(){
+  if (store.sess) start(store.sess.mode);
+});
 
 document.querySelectorAll('.mode[data-mode]').forEach(function(b){
   b.addEventListener('click', function(){ start(b.dataset.mode); });
